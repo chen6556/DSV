@@ -136,18 +136,18 @@ bool Geo::is_intersected(const Point &point0, const Point &point1, const Point &
 
 int Geo::is_intersected(const Point &point0, const Point &point1, const Circle &circle, Point &output0, Point &output1, const bool infinite)
 {
-    if (Geo::distance_square(circle, point0, point1, infinite) > std::pow(circle.radius, 2) + Geo::EPSILON)
+    if (Geo::distance_square(circle, point0, point1, infinite) > Math::pow(circle.radius, 2) + Geo::EPSILON)
     {
         return 0;
     }
     Geo::Point foot;
     Geo::foot_point(point0, point1, circle, foot, true);
-    const double l = std::sqrt(std::abs(std::pow(circle.radius, 2) - Geo::distance_square(circle, point0, point1, true)));
+    const double l = std::sqrt(std::abs(Math::pow(circle.radius, 2) - Geo::distance_square(circle, point0, point1, true)));
     output0 = foot + (point0 - point1).normalize() * l;
     output1 = foot + (point1 - point0).normalize() * l;
     if (infinite)
     {
-        return Geo::distance_square(circle, point0, point1, true) < std::pow(circle.radius, 2) ? 2 : 1;
+        return Geo::distance_square(circle, point0, point1, true) < Math::pow(circle.radius, 2) ? 2 : 1;
     }
     if (Geo::distance(output0, point0) < Geo::EPSILON)
     {
@@ -204,13 +204,13 @@ int Geo::is_intersected(const Point &point0, const Point &point1, const Ellipse 
     const double a0 = Geo::distance_square(ellipse.a0(), ellipse.a1()) / 4;
     const double b0 = Geo::distance_square(ellipse.b0(), ellipse.b1()) / 4;
 
-    if (std::pow(a1, 2) * a0 + std::pow(b1, 2) * b0 > std::pow(c1, 2))
+    if (Math::pow(a1, 2) * a0 + Math::pow(b1, 2) * b0 > Math::pow(c1, 2))
     {
         if (b1 != 0)
         {
-            const double t0 = a0 * std::pow(a1, 2) + b0 * std::pow(b1, 2);
-            const double t1 = b0 * std::pow(b1, 2) * c1;
-            const double t2 = std::sqrt(a0 * b0 * std::pow(b1, 2) * (t0 - std::pow(c1, 2)));
+            const double t0 = a0 * Math::pow(a1, 2) + b0 * Math::pow(b1, 2);
+            const double t1 = b0 * Math::pow(b1, 2) * c1;
+            const double t2 = std::sqrt(a0 * b0 * Math::pow(b1, 2) * (t0 - Math::pow(c1, 2)));
             output0.x = (-a0 * a1 * c1 - t2) / t0;
             output0.y = (a1 * t2 - t1) / (b1 * t0);
             output1.x = (t2 - a0 * a1 * c1) / t0;
@@ -219,9 +219,9 @@ int Geo::is_intersected(const Point &point0, const Point &point1, const Ellipse 
         else
         {
             output0.x = point2.x;
-            output0.y = std::sqrt(b0 - b0 * std::pow(output0.x, 2) / a0);
+            output0.y = std::sqrt(b0 - b0 * Math::pow(output0.x, 2) / a0);
             output1.x = point2.x;
-            output1.y = -std::sqrt(b0 - b0 * std::pow(output1.x, 2) / a0);
+            output1.y = -std::sqrt(b0 - b0 * Math::pow(output1.x, 2) / a0);
         }
 
         if (infinite)
@@ -306,12 +306,12 @@ int Geo::is_intersected(const Point &point0, const Point &point1, const Ellipse 
             }
         }
     }
-    else if (std::pow(a1, 2) * a0 + std::pow(b1, 2) * b0 == std::pow(c1, 2))
+    else if (Math::pow(a1, 2) * a0 + Math::pow(b1, 2) * b0 == Math::pow(c1, 2))
     {
         if (b1 != 0)
         {
-            const double t0 = a0 * std::pow(a1, 2) + b0 * std::pow(b1, 2);
-            const double t1 = b0 * std::pow(b1, 2) * c1;
+            const double t0 = a0 * Math::pow(a1, 2) + b0 * Math::pow(b1, 2);
+            const double t1 = b0 * Math::pow(b1, 2) * c1;
             output0.x = (-a0 * a1 * c1) / t0;
             output0.y = t1 / (b1 * t0);
         }
@@ -397,7 +397,6 @@ int Geo::is_intersected(const Point &point0, const Point &point1, const CubicBez
                         const bool infinite, std::vector<std::tuple<size_t, double, double, double>> *tvalues)
 {
     const int order = 3;
-    const int nums[4] = {1, 3, 3, 1};
     std::vector<Geo::Point> result;
     for (size_t i = 0, end = bezier.control_points.size() - order; i < end; i += order)
     {
@@ -406,11 +405,10 @@ int Geo::is_intersected(const Point &point0, const Point &point1, const CubicBez
         double t = 0;
         while (t <= 1)
         {
-            Geo::Point point;
-            for (int j = 0; j <= order; ++j)
-            {
-                point += (bezier.control_points[j + i] * (nums[j] * std::pow(1 - t, order - j) * std::pow(t, j)));
-            }
+            Geo::Point point = bezier.control_points[i] * ((1 - t) * (1 - t) * (1 - t));
+            point += (bezier.control_points[i + 1] * (3 * (1 - t) * (1 - t) * t));
+            point += (bezier.control_points[i + 2] * (3 * (1 - t) * t * t));
+            point += (bezier.control_points[i + 3] * (t * t * t));
             polyline.append(point);
             t += Geo::CubicBezier::default_step;
         }
@@ -442,11 +440,10 @@ int Geo::is_intersected(const Point &point0, const Point &point1, const CubicBez
                 for (double x = lower; x < upper + step; x += step)
                 {
                     x = x < upper ? x : upper;
-                    Geo::Point coord;
-                    for (int j = 0; j <= order; ++j)
-                    {
-                        coord += (bezier.control_points[j + i] * (nums[j] * std::pow(1 - x, order - j) * std::pow(x, j)));
-                    }
+                    Geo::Point coord = bezier.control_points[i] * ((1 - x) * (1 - x) * (1 - x));
+                    coord += (bezier.control_points[i + 1] * (3 * (1 - x) * (1 - x) * x));
+                    coord += (bezier.control_points[i + 2] * (3 * (1 - x) * x * x));
+                    coord += (bezier.control_points[i + 3] * (x * x * x));
                     if (double dis = Geo::distance(point, coord); dis < min_dis)
                     {
                         min_dis = dis;
@@ -461,11 +458,10 @@ int Geo::is_intersected(const Point &point0, const Point &point1, const CubicBez
             lower = std::max(0.0, t - 8e-4), upper = std::min(1.0, t + 8e-4);
             std::function<double(const double)> f = [&](const double t)
             {
-                Geo::Point coord;
-                for (int j = 0; j <= order; ++j)
-                {
-                    coord += (bezier.control_points[j + i] * (nums[j] * std::pow(1 - t, order - j) * std::pow(t, j)));
-                }
+                Geo::Point coord = bezier.control_points[i] * ((1 - t) * (1 - t) * (1 - t));
+                coord += (bezier.control_points[i + 1] * (3 * (1 - t) * (1 - t) * t));
+                coord += (bezier.control_points[i + 2] * (3 * (1 - t) * t * t));
+                coord += (bezier.control_points[i + 3] * (t * t * t));
                 return Geo::distance(coord, point0, point1, infinite) * 1e9;
             };
             const double tdis = f(t);
@@ -485,11 +481,10 @@ int Geo::is_intersected(const Point &point0, const Point &point1, const CubicBez
             upper = std::min(1.0, upper);
             t = Math::min_x_trichotomy(f, lower, upper);
 
-            point.clear();
-            for (int j = 0; j <= order; ++j)
-            {
-                point += (bezier.control_points[j + i] * (nums[j] * std::pow(1 - t, order - j) * std::pow(t, j)));
-            }
+            point = bezier.control_points[i] * ((1 - t) * (1 - t) * (1 - t));
+            point += (bezier.control_points[i + 1] * (3 * (1 - t) * (1 - t) * t));
+            point += (bezier.control_points[i + 2] * (3 * (1 - t) * t * t));
+            point += (bezier.control_points[i + 3] * (t * t * t));
             if (std::find(result.begin(), result.end(), point) == result.end() && Geo::is_inside(point, point0, point1, infinite))
             {
                 result.emplace_back(point);
@@ -921,7 +916,7 @@ int Geo::is_intersected(const Circle &circle0, const Circle &circle1, Point &poi
     if (distance <= circle0.radius + circle1.radius && distance >= std::abs(circle0.radius - circle1.radius))
     {
         const double d = Geo::distance(circle0, circle1), dd = Geo::distance_square(circle0, circle1);
-        const double a = (std::pow(circle0.radius, 2) - std::pow(circle1.radius, 2) + dd) / (2 * d);
+        const double a = (Math::pow(circle0.radius, 2) - Math::pow(circle1.radius, 2) + dd) / (2 * d);
         const double x = circle0.x + (a / d) * (circle1.x - circle0.x);
         const double y = circle0.y + (a / d) * (circle1.y - circle0.y);
         if (distance == circle0.radius + circle1.radius || distance == std::abs(circle0.radius - circle1.radius))
@@ -936,8 +931,8 @@ int Geo::is_intersected(const Circle &circle0, const Circle &circle1, Point &poi
         }
         else
         {
-            const double aa = std::pow(std::pow(circle0.radius, 2) - std::pow(circle1.radius, 2) + dd, 2) / (4 * dd);
-            const double h = std::sqrt(std::pow(circle0.radius, 2) - aa);
+            const double aa = Math::pow(Math::pow(circle0.radius, 2) - Math::pow(circle1.radius, 2) + dd, 2) / (4 * dd);
+            const double h = std::sqrt(Math::pow(circle0.radius, 2) - aa);
             point0.x = x - (circle1.y - circle0.y) * h / d;
             point0.y = y - (circle0.x - circle1.x) * h / d;
             point1.x = x + (circle1.y - circle0.y) * h / d;
@@ -1083,12 +1078,12 @@ int Geo::is_intersected(const Ellipse &ellipse0, const Ellipse &ellipse1, Point 
     const Geo::Point center0 = ellipse0.center(), center1 = ellipse1.center();
     const double theta0 = Geo::angle(ellipse0.a0(), ellipse0.a1()), theta1 = Geo::angle(ellipse1.a0(), ellipse1.a1());
     const double a0 = ellipse0.lengtha(), b0 = ellipse0.lengthb(), a1 = ellipse1.lengtha(), b1 = ellipse1.lengthb();
-    const double A0 = std::pow(std::sin(theta0) / b0, 2) + std::pow(std::cos(theta0) / a0, 2),
-                 A1 = std::pow(std::sin(theta1) / b1, 2) + std::pow(std::cos(theta1) / a1, 2);
-    const double B0 = 2 * (std::pow(1 / a0, 2) - std::pow(1 / b0, 2)) * std::sin(theta0) * std::cos(theta0),
-                 B1 = 2 * (std::pow(1 / a1, 2) - std::pow(1 / b1, 2)) * std::sin(theta1) * std::cos(theta1);
-    const double C0 = std::pow(std::cos(theta0) / b0, 2) + std::pow(std::sin(theta0) / a0, 2),
-                 C1 = std::pow(std::cos(theta1) / b1, 2) + std::pow(std::sin(theta1) / a1, 2);
+    const double A0 = Math::pow(std::sin(theta0) / b0, 2) + Math::pow(std::cos(theta0) / a0, 2),
+                 A1 = Math::pow(std::sin(theta1) / b1, 2) + Math::pow(std::cos(theta1) / a1, 2);
+    const double B0 = 2 * (Math::pow(1 / a0, 2) - Math::pow(1 / b0, 2)) * std::sin(theta0) * std::cos(theta0),
+                 B1 = 2 * (Math::pow(1 / a1, 2) - Math::pow(1 / b1, 2)) * std::sin(theta1) * std::cos(theta1);
+    const double C0 = Math::pow(std::cos(theta0) / b0, 2) + Math::pow(std::sin(theta0) / a0, 2),
+                 C1 = Math::pow(std::cos(theta1) / b1, 2) + Math::pow(std::sin(theta1) / a1, 2);
     const double D0 = -(2 * A0 * center0.x + B0 * center0.y), D1 = -(2 * A1 * center1.x + B1 * center1.y);
     const double E0 = -(2 * C0 * center0.y + B0 * center0.x), E1 = -(2 * C1 * center1.y + B1 * center1.x);
     const double F0 = -(D0 * center0.x + E0 * center0.y) / 2 - 1, F1 = -(D1 * center1.x + E1 * center1.y) / 2 - 1;
@@ -1261,10 +1256,10 @@ int Geo::is_intersected(const Circle &circle, const Ellipse &ellipse, Point &poi
     const Geo::Point center1 = ellipse.center();
     const double theta0 = 0, theta1 = Geo::angle(ellipse.a0(), ellipse.a1());
     const double a0 = circle.radius, b0 = circle.radius, a1 = ellipse.lengtha(), b1 = ellipse.lengthb();
-    const double A0 = std::pow(1 / a0, 2), A1 = std::pow(std::sin(theta1) / b1, 2) + std::pow(std::cos(theta1) / a1, 2);
-    const double B0 = 2 * (std::pow(1 / a0, 2) - std::pow(1 / b0, 2)) * std::sin(theta0) * std::cos(theta0),
-                 B1 = 2 * (std::pow(1 / a1, 2) - std::pow(1 / b1, 2)) * std::sin(theta1) * std::cos(theta1);
-    const double C0 = std::pow(1 / b0, 2), C1 = std::pow(std::cos(theta1) / b1, 2) + std::pow(std::sin(theta1) / a1, 2);
+    const double A0 = Math::pow(1 / a0, 2), A1 = Math::pow(std::sin(theta1) / b1, 2) + Math::pow(std::cos(theta1) / a1, 2);
+    const double B0 = 2 * (Math::pow(1 / a0, 2) - Math::pow(1 / b0, 2)) * std::sin(theta0) * std::cos(theta0),
+                 B1 = 2 * (Math::pow(1 / a1, 2) - Math::pow(1 / b1, 2)) * std::sin(theta1) * std::cos(theta1);
+    const double C0 = Math::pow(1 / b0, 2), C1 = Math::pow(std::cos(theta1) / b1, 2) + Math::pow(std::sin(theta1) / a1, 2);
     const double D0 = -(2 * A0 * center0.x + B0 * center0.y), D1 = -(2 * A1 * center1.x + B1 * center1.y);
     const double E0 = -(2 * C0 * center0.y + B0 * center0.x), E1 = -(2 * C1 * center1.y + B1 * center1.x);
     const double F0 = -(D0 * center0.x + E0 * center0.y) / 2 - 1, F1 = -(D1 * center1.x + E1 * center1.y) / 2 - 1;
@@ -1480,7 +1475,6 @@ int Geo::is_intersected(const Circle &circle, const CubicBezier &bezier, std::ve
                         std::vector<std::tuple<size_t, double, double, double>> *tvalues)
 {
     const int order = 3;
-    const int nums[4] = {1, 3, 3, 1};
     const size_t size = intersections.size();
     std::vector<Geo::Point> result;
     for (size_t i = 0, end = bezier.control_points.size() - order; i < end; i += order)
@@ -1490,11 +1484,10 @@ int Geo::is_intersected(const Circle &circle, const CubicBezier &bezier, std::ve
         double t = 0;
         while (t <= 1)
         {
-            Geo::Point point;
-            for (int j = 0; j <= order; ++j)
-            {
-                point += (bezier.control_points[j + i] * (nums[j] * std::pow(1 - t, order - j) * std::pow(t, j)));
-            }
+            Geo::Point point = bezier.control_points[i] * ((1 - t) * (1 - t) * (1 - t));
+            point += (bezier.control_points[i + 1] * ((1 - t) * (1 - t) * t * 3));
+            point += (bezier.control_points[i + 2] * ((1 - t) * t * t * 3));
+            point += (bezier.control_points[i + 3] * (t * t * t));
             polyline.append(point);
             t += Geo::CubicBezier::default_step;
         }
@@ -1539,11 +1532,10 @@ int Geo::is_intersected(const Circle &circle, const CubicBezier &bezier, std::ve
                 for (double x = lower; x < upper + step; x += step)
                 {
                     x = x < upper ? x : upper;
-                    Geo::Point coord;
-                    for (int j = 0; j <= order; ++j)
-                    {
-                        coord += (bezier.control_points[j + i] * (nums[j] * std::pow(1 - x, order - j) * std::pow(x, j)));
-                    }
+                    Geo::Point coord = bezier.control_points[i] * ((1 - x) * (1 - x) * (1 - x));
+                    coord += (bezier.control_points[i + 1] * ((1 - x) * (1 - x) * x * 3));
+                    coord += (bezier.control_points[i + 2] * ((1 - x) * x * x * 3));
+                    coord += (bezier.control_points[i + 3] * (x * x * x));
                     if (double dis = Geo::distance(point, coord); dis < min_dis)
                     {
                         min_dis = dis;
@@ -1558,11 +1550,10 @@ int Geo::is_intersected(const Circle &circle, const CubicBezier &bezier, std::ve
             lower = std::max(0.0, t - 8e-4), upper = std::min(1.0, t + 8e-4);
             const std::function<double(const double)> f = [&](const double t)
             {
-                Geo::Point coord;
-                for (int j = 0; j <= order; ++j)
-                {
-                    coord += (bezier.control_points[j + i] * (nums[j] * std::pow(1 - t, order - j) * std::pow(t, j)));
-                }
+                Geo::Point coord = bezier.control_points[i] * ((1 - t) * (1 - t) * (1 - t));
+                coord += (bezier.control_points[i + 1] * ((1 - t) * (1 - t) * t * 3));
+                coord += (bezier.control_points[i + 2] * ((1 - t) * t * t * 3));
+                coord += (bezier.control_points[i + 3] * (t * t * t));
                 return std::abs(Geo::distance(coord, circle) - circle.radius) * 1e9;
             };
             const double tdis = f(t);
@@ -1582,11 +1573,10 @@ int Geo::is_intersected(const Circle &circle, const CubicBezier &bezier, std::ve
             upper = std::min(1.0, upper);
             t = Math::min_x_trichotomy(f, lower, upper);
 
-            point.clear();
-            for (int j = 0; j <= order; ++j)
-            {
-                point += (bezier.control_points[j + i] * (nums[j] * std::pow(1 - t, order - j) * std::pow(t, j)));
-            }
+            point = bezier.control_points[i] * ((1 - t) * (1 - t) * (1 - t));
+            point += (bezier.control_points[i + 1] * ((1 - t) * (1 - t) * t * 3));
+            point += (bezier.control_points[i + 2] * ((1 - t) * t * t * 3));
+            point += (bezier.control_points[i + 3] * (t * t * t));
             if (std::find(result.begin(), result.end(), point) == result.end() &&
                 std::abs(Geo::distance(point, circle) - circle.radius) < Geo::EPSILON)
             {
@@ -1791,7 +1781,6 @@ int Geo::is_intersected(const Ellipse &ellipse, const CubicBezier &bezier, std::
                         std::vector<std::tuple<size_t, double, double, double>> *tvalues)
 {
     const int order = 3;
-    const int nums[4] = {1, 3, 3, 1};
     const double eps = Geo::EPSILON;
     const size_t size = intersections.size();
     std::vector<Geo::Point> result;
@@ -1802,11 +1791,10 @@ int Geo::is_intersected(const Ellipse &ellipse, const CubicBezier &bezier, std::
         double t = 0;
         while (t <= 1)
         {
-            Geo::Point point;
-            for (int j = 0; j <= order; ++j)
-            {
-                point += (bezier.control_points[j + i] * (nums[j] * std::pow(1 - t, order - j) * std::pow(t, j)));
-            }
+            Geo::Point point = bezier.control_points[i] * ((1 - t) * (1 - t) * (1 - t));
+            point += (bezier.control_points[i + 1] * ((1 - t) * (1 - t) * t * 3));
+            point += (bezier.control_points[i + 2] * ((1 - t) * t * t * 3));
+            point += (bezier.control_points[i + 3] * (t * t * t));
             polyline.append(point);
             t += Geo::CubicBezier::default_step;
         }
@@ -1846,11 +1834,10 @@ int Geo::is_intersected(const Ellipse &ellipse, const CubicBezier &bezier, std::
                 for (double x = lower; x < upper + step; x += step)
                 {
                     x = x < upper ? x : upper;
-                    Geo::Point coord;
-                    for (int j = 0; j <= order; ++j)
-                    {
-                        coord += (bezier.control_points[j + i] * (nums[j] * std::pow(1 - x, order - j) * std::pow(x, j)));
-                    }
+                    Geo::Point coord = bezier.control_points[i] * ((1 - x) * (1 - x) * (1 - x));
+                    coord += (bezier.control_points[i + 1] * ((1 - x) * (1 - x) * x * 3));
+                    coord += (bezier.control_points[i + 2] * ((1 - x) * x * x * 3));
+                    coord += (bezier.control_points[i + 3] * (x * x * x));
                     if (double dis = Geo::distance(point, coord); dis < min_dis)
                     {
                         min_dis = dis;
@@ -1865,11 +1852,10 @@ int Geo::is_intersected(const Ellipse &ellipse, const CubicBezier &bezier, std::
             lower = std::max(0.0, t - 8e-4), upper = std::min(1.0, t + 8e-4);
             const std::function<double(const double)> f = [&](const double t)
             {
-                Geo::Point coord;
-                for (int j = 0; j <= order; ++j)
-                {
-                    coord += (bezier.control_points[j + i] * (nums[j] * std::pow(1 - t, order - j) * std::pow(t, j)));
-                }
+                Geo::Point coord = bezier.control_points[i] * ((1 - t) * (1 - t) * (1 - t));
+                coord += (bezier.control_points[i + 1] * ((1 - t) * (1 - t) * t * 3));
+                coord += (bezier.control_points[i + 2] * ((1 - t) * t * t * 3));
+                coord += (bezier.control_points[i + 3] * (t * t * t));
                 return Geo::distance(coord, ellipse) * 1e18;
             };
             const double tdis = f(t);
@@ -1889,11 +1875,10 @@ int Geo::is_intersected(const Ellipse &ellipse, const CubicBezier &bezier, std::
             upper = std::min(1.0, upper);
             t = Math::min_x_trichotomy(f, lower, upper);
 
-            point.clear();
-            for (int j = 0; j <= order; ++j)
-            {
-                point += (bezier.control_points[j + i] * (nums[j] * std::pow(1 - t, order - j) * std::pow(t, j)));
-            }
+            point = bezier.control_points[i] * ((1 - t) * (1 - t) * (1 - t));
+            point += (bezier.control_points[i + 1] * ((1 - t) * (1 - t) * t * 3));
+            point += (bezier.control_points[i + 2] * ((1 - t) * t * t * 3));
+            point += (bezier.control_points[i + 3] * (t * t * t));
             if (std::find(result.begin(), result.end(), point) == result.end() && Geo::distance(point, ellipse) < eps)
             {
                 result.emplace_back(point);
@@ -2163,11 +2148,10 @@ int Geo::is_intersected(const CubicBezier &bezier0, const CubicBezier &bezier1, 
         Geo::Polyline polyline0;
         for (double t = 0; t <= 1; t += Geo::CubicBezier::default_step)
         {
-            Geo::Point point;
-            for (int j = 0; j <= order; ++j)
-            {
-                point += (bezier0.control_points[j + p] * (nums[j] * std::pow(1 - t, order - j) * std::pow(t, j)));
-            }
+            Geo::Point point = bezier0.control_points[p] * ((1 - t) * (1 - t) * (1 - t));
+            point += (bezier0.control_points[p + 1] * ((1 -t) * (1 - t) * t * 3));
+            point += (bezier0.control_points[p + 2] * ((1 -t) * t * t * 3));
+            point += (bezier0.control_points[p + 3] * (t * t * t));
             polyline0.append(point);
         }
         polyline0.append(bezier0.control_points[p + order]);
@@ -2178,11 +2162,10 @@ int Geo::is_intersected(const CubicBezier &bezier0, const CubicBezier &bezier1, 
             Geo::Polyline polyline1;
             for (double t = 0; t <= 1; t += Geo::CubicBezier::default_step)
             {
-                Geo::Point point;
-                for (int j = 0; j <= order; ++j)
-                {
-                    point += (bezier1.control_points[j + q] * (nums[j] * std::pow(1 - t, order - j) * std::pow(t, j)));
-                }
+                Geo::Point point = bezier1.control_points[q] * ((1 - t) * (1 - t) * (1 - t));
+                point += (bezier1.control_points[q + 1] * ((1 - t) * (1 - t) * t * 3));
+                point += (bezier1.control_points[q + 2] * ((1 - t) * t * t * 3));
+                point += (bezier1.control_points[q + 3] * (t * t * t));
                 polyline1.append(point);
             }
             polyline1.append(bezier1.control_points[q + order]);
@@ -2210,11 +2193,10 @@ int Geo::is_intersected(const CubicBezier &bezier0, const CubicBezier &bezier1, 
                         for (double x = lower0; x < upper0 + step; x += step)
                         {
                             x = x < upper0 ? x : upper0;
-                            Geo::Point coord;
-                            for (int j = 0; j <= order; ++j)
-                            {
-                                coord += (bezier0.control_points[j + p] * (nums[j] * std::pow(1 - x, order - j) * std::pow(x, j)));
-                            }
+                            Geo::Point coord = bezier0.control_points[p] * ((1 - x) * (1 - x) * (1 - x));
+                            coord += (bezier0.control_points[p + 1] * ((1 - x) * (1 - x) * x * 3));
+                            coord += (bezier0.control_points[p + 2] * ((1 - x) * x * x * 3));
+                            coord += (bezier0.control_points[p + 3] * (x * x * x));
                             if (double dis = Geo::distance(point, coord); dis < min_dis)
                             {
                                 min_dis = dis;
@@ -2233,11 +2215,10 @@ int Geo::is_intersected(const CubicBezier &bezier0, const CubicBezier &bezier1, 
                         for (double x = lower1; x < upper1 + step; x += step)
                         {
                             x = x < upper1 ? x : upper1;
-                            Geo::Point coord;
-                            for (int j = 0; j <= order; ++j)
-                            {
-                                coord += (bezier1.control_points[j + q] * (nums[j] * std::pow(1 - x, order - j) * std::pow(x, j)));
-                            }
+                            Geo::Point coord = bezier1.control_points[q] * ((1 - x) * (1 - x) * (1 - x));
+                            coord += (bezier1.control_points[q + 1] * ((1 - x) * (1 - x) * x * 3));
+                            coord += (bezier1.control_points[q + 2] * ((1 - x) * x * x * 3));
+                            coord += (bezier1.control_points[q + 3] * (x * x * x));
                             if (double dis = Geo::distance(point, coord); dis < min_dis)
                             {
                                 min_dis = dis;
@@ -2281,8 +2262,8 @@ int Geo::is_intersected(const CubicBezier &bezier0, const CubicBezier &bezier1, 
                     Geo::Point point0, point1;
                     for (int j = 0; j <= order; ++j)
                     {
-                        point0 += (bezier0.control_points[j + p] * (nums[j] * std::pow(1 - t0, order - j) * std::pow(t0, j)));
-                        point1 += (bezier1.control_points[j + q] * (nums[j] * std::pow(1 - t1, order - j) * std::pow(t1, j)));
+                        point0 += (bezier0.control_points[j + p] * (nums[j] * Math::pow(1 - t0, order - j) * Math::pow(t0, j)));
+                        point1 += (bezier1.control_points[j + q] * (nums[j] * Math::pow(1 - t1, order - j) * Math::pow(t1, j)));
                     }
                     intersections.emplace_back((point0 + point1) / 2);
                     if (tvalues0 != nullptr)
@@ -2653,11 +2634,10 @@ int Geo::is_intersected(const CubicBezier &bezier, const BSpline &bspline, const
         {
             for (double t = 0; t <= 1; t += 1e-4)
             {
-                Geo::Point coord;
-                for (int j = 0; j <= order; ++j)
-                {
-                    coord += (bezier.control_points[j + i] * (nums[j] * std::pow(1 - t, order - j) * std::pow(t, j)));
-                }
+                Geo::Point coord = bezier.control_points[i] * ((1 - t) * (1 - t) * (1 - t));
+                coord += (bezier.control_points[i + 1] * ((1 - t) * (1 - t) * t * 3));
+                coord += (bezier.control_points[i + 2] * ((1 - t) * t * t * 3));
+                coord += (bezier.control_points[i + 3] * (t * t * t));
                 for (size_t j = 0, count = temp_points.size(); j < count; ++j)
                 {
                     if (double dis = Geo::distance(temp_points[j], coord); dis < min_dis[j])
@@ -2679,11 +2659,10 @@ int Geo::is_intersected(const CubicBezier &bezier, const BSpline &bspline, const
                 for (double x = lower; x < upper + step; x += step)
                 {
                     x = x < upper ? x : upper;
-                    Geo::Point coord;
-                    for (int j = 0; j <= order; ++j)
-                    {
-                        coord += (bezier.control_points[j + i] * (nums[j] * std::pow(1 - x, order - j) * std::pow(x, j)));
-                    }
+                    Geo::Point coord = bezier.control_points[i] * ((1 - x) * (1 - x) * (1 - x));
+                    coord += (bezier.control_points[i + 1] * ((1 - x) * (1 - x) * x * 3));
+                    coord += (bezier.control_points[i + 2] * ((1 - x) * x * x * 3));
+                    coord += (bezier.control_points[i + 3] * (x * x * x));
                     if (double dis = Geo::distance(temp_points[k], coord); dis < min_dis)
                     {
                         min_dis = dis;
@@ -2756,7 +2735,7 @@ int Geo::is_intersected(const CubicBezier &bezier, const BSpline &bspline, const
         Geo::Point point0;
         for (size_t j = 0, k = std::get<0>(bezier_values[i]); j <= order; ++j)
         {
-            point0 += (bezier.control_points[j + k] * param.bezier.values[j] * std::pow(1 - t0, order - j) * std::pow(t0, j));
+            point0 += (bezier.control_points[j + k] * param.bezier.values[j] * Math::pow(1 - t0, order - j) * Math::pow(t0, j));
         }
         std::vector<double> nbasis;
         Geo::BSpline::rbasis(is_cubic ? 3 : 2, t1, npts, knots, nbasis);
@@ -3418,8 +3397,8 @@ bool Geo::find_intersections(const Geo::Ellipse &ellipse0, const Geo::Ellipse &e
     double a0 = ellipse0.lengtha(), b0 = ellipse0.lengthb(), a1 = ellipse1.lengtha(), b1 = ellipse1.lengthb();
     double A0 = (std::sin(theta0) / b0) * (std::sin(theta0) / b0) + (std::cos(theta0) / a0) * (std::cos(theta0) / a0),
            A1 = (std::sin(theta1) / b1) * (std::sin(theta1) / b1) + (std::cos(theta1) / a1) * (std::cos(theta1) / a1);
-    double B0 = 2 * (std::pow(1 / a0, 2) - std::pow(1 / b0, 2)) * std::sin(theta0) * std::cos(theta0),
-           B1 = 2 * (std::pow(1 / a1, 2) - std::pow(1 / b1, 2)) * std::sin(theta1) * std::cos(theta1);
+    double B0 = 2 * (Math::pow(1 / a0, 2) - Math::pow(1 / b0, 2)) * std::sin(theta0) * std::cos(theta0),
+           B1 = 2 * (Math::pow(1 / a1, 2) - Math::pow(1 / b1, 2)) * std::sin(theta1) * std::cos(theta1);
     double C0 = (std::cos(theta0) / b0) * (std::cos(theta0) / b0) + (std::sin(theta0) / a0) * (std::sin(theta0) / a0),
            C1 = (std::cos(theta1) / b1) * (std::cos(theta1) / b1) + (std::sin(theta1) / a1) * (std::sin(theta1) / a1);
     double D0 = -(2 * A0 * center0.x + B0 * center0.y), D1 = -(2 * A1 * center1.x + B1 * center1.y);
@@ -3465,10 +3444,10 @@ bool Geo::find_intersections(const Geo::Ellipse &ellipse, const Geo::Circle &cir
         const Geo::Point center1 = ellipse.center();
         const double theta0 = 0, theta1 = Geo::angle(ellipse.a0(), ellipse.a1());
         const double a0 = circle.radius, b0 = circle.radius, a1 = ellipse.lengtha(), b1 = ellipse.lengthb();
-        const double A0 = std::pow(1 / a0, 2), A1 = std::pow(std::sin(theta1) / b1, 2) + std::pow(std::cos(theta1) / a1, 2);
-        const double B0 = 2 * (std::pow(1 / a0, 2) - std::pow(1 / b0, 2)) * std::sin(theta0) * std::cos(theta0),
-                     B1 = 2 * (std::pow(1 / a1, 2) - std::pow(1 / b1, 2)) * std::sin(theta1) * std::cos(theta1);
-        const double C0 = std::pow(1 / b0, 2), C1 = std::pow(std::cos(theta1) / b1, 2) + std::pow(std::sin(theta1) / a1, 2);
+        const double A0 = Math::pow(1 / a0, 2), A1 = Math::pow(std::sin(theta1) / b1, 2) + Math::pow(std::cos(theta1) / a1, 2);
+        const double B0 = 2 * (Math::pow(1 / a0, 2) - Math::pow(1 / b0, 2)) * std::sin(theta0) * std::cos(theta0),
+                     B1 = 2 * (Math::pow(1 / a1, 2) - Math::pow(1 / b1, 2)) * std::sin(theta1) * std::cos(theta1);
+        const double C0 = Math::pow(1 / b0, 2), C1 = Math::pow(std::cos(theta1) / b1, 2) + Math::pow(std::sin(theta1) / a1, 2);
         const double D0 = -(2 * A0 * center0.x + B0 * center0.y), D1 = -(2 * A1 * center1.x + B1 * center1.y);
         const double E0 = -(2 * C0 * center0.y + B0 * center0.x), E1 = -(2 * C1 * center1.y + B1 * center1.x);
         const double F0 = -(D0 * center0.x + E0 * center0.y) / 2 - 1, F1 = -(D1 * center1.x + E1 * center1.y) / 2 - 1;

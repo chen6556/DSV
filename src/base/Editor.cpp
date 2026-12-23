@@ -520,7 +520,7 @@ std::tuple<Geo::DObject *, bool> Editor::select_with_state(const Geo::Point &poi
             break;
         case Geo::Type::CIRCLE:
             circle = static_cast<Geo::Circle *>(*it);
-            if (Geo::distance_square(point, *circle) <= std::pow(catch_distance + circle->radius, 2))
+            if (Geo::distance_square(point, *circle) <= Math::pow(catch_distance + circle->radius, 2))
             {
                 bool state = circle->is_selected;
                 circle->is_selected = true;
@@ -1125,7 +1125,7 @@ void Editor::append(const std::vector<Geo::DObject *> &objects)
 void Editor::translate_points(Geo::DObject *points, const double x0, const double y0, const double x1, const double y1,
                               const bool change_shape)
 {
-    const double catch_distance = std::max(GlobalSetting::setting().catch_distance, std::pow(GlobalSetting::setting().catch_distance, 2));
+    const double catch_distance = std::max(GlobalSetting::setting().catch_distance, Math::pow(GlobalSetting::setting().catch_distance, 2));
     GlobalSetting::setting().translated_points = true;
     switch (points->type())
     {
@@ -2206,8 +2206,8 @@ bool Editor::offset(const std::vector<Geo::DObject *> &objects, const double dis
                 bspline = static_cast<Geo::BSpline *>(object);
                 const Geo::CubicBezier beziershape = Geo::bspline_to_bezier(*bspline);
                 if (std::vector<Geo::CubicBezier> shapes;
-                    Geo::offset(beziershape, shapes, distance, GlobalSetting::setting().offset_tolerance,
-                                GlobalSetting::setting().offset_sample_count))
+                    Geo::offset(beziershape, shapes, distance, GlobalSetting::setting().offset_flatness,
+                    GlobalSetting::setting().offset_tolerance, GlobalSetting::setting().offset_sample_count))
                 {
                     for (const Geo::CubicBezier &shape : shapes)
                     {
@@ -2219,8 +2219,8 @@ bool Editor::offset(const std::vector<Geo::DObject *> &objects, const double dis
             break;
         case Geo::Type::BEZIER:
             bezier = static_cast<Geo::CubicBezier *>(object);
-            if (std::vector<Geo::CubicBezier> shapes; Geo::offset(*bezier, shapes, distance, GlobalSetting::setting().offset_tolerance,
-                                                                  GlobalSetting::setting().offset_sample_count))
+            if (std::vector<Geo::CubicBezier> shapes; Geo::offset(*bezier, shapes, distance, GlobalSetting::setting().offset_flatness,
+                GlobalSetting::setting().offset_tolerance, GlobalSetting::setting().offset_sample_count))
             {
                 for (Geo::CubicBezier &shape : shapes)
                 {
@@ -5965,7 +5965,7 @@ void Editor::trim(Geo::CubicBezier *bezier, const double x, const double y)
                 Geo::Point point;
                 for (int j = 0; j <= order; ++j)
                 {
-                    point += (bezier->control_points[j + i] * (nums[j] * std::pow(1 - t, order - j) * std::pow(t, j)));
+                    point += (bezier->control_points[j + i] * (nums[j] * Math::pow(1 - t, order - j) * Math::pow(t, j)));
                 }
                 polyline.append(point);
                 t += Geo::CubicBezier::default_step;
@@ -5991,7 +5991,7 @@ void Editor::trim(Geo::CubicBezier *bezier, const double x, const double y)
                 Geo::Point coord;
                 for (int j = 0; j <= order; ++j)
                 {
-                    coord += (bezier->control_points[j + anchor_index] * (nums[j] * std::pow(1 - x, order - j) * std::pow(x, j)));
+                    coord += (bezier->control_points[j + anchor_index] * (nums[j] * Math::pow(1 - x, order - j) * Math::pow(x, j)));
                 }
                 if (double dis = Geo::distance(anchor, coord); dis < min_dis[1])
                 {
@@ -6014,7 +6014,7 @@ void Editor::trim(Geo::CubicBezier *bezier, const double x, const double y)
             Geo::Point coord;
             for (int j = 0; j <= order; ++j)
             {
-                coord += (bezier->control_points[j + anchor_index] * (nums[j] * std::pow(1 - t, order - j) * std::pow(t, j)));
+                coord += (bezier->control_points[j + anchor_index] * (nums[j] * Math::pow(1 - t, order - j) * Math::pow(t, j)));
             }
             return Geo::distance(coord, anchor) * 1e9;
         };
@@ -6037,7 +6037,7 @@ void Editor::trim(Geo::CubicBezier *bezier, const double x, const double y)
         anchor.clear();
         for (int j = 0; j <= order; ++j)
         {
-            anchor += (bezier->control_points[j + anchor_index] * (nums[j] * std::pow(1 - t, order - j) * std::pow(t, j)));
+            anchor += (bezier->control_points[j + anchor_index] * (nums[j] * Math::pow(1 - t, order - j) * Math::pow(t, j)));
         }
         anchor_t = t;
     }

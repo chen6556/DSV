@@ -1,25 +1,26 @@
 #include <algorithm>
 #include "base/Algorithm.hpp"
+#include "base/Math.hpp"
 
 
 bool Geo::tangency_point(const Point &point, const Circle &circle, Point &output0, Point &output1)
 {
-    if (Geo::distance_square(point, circle) <= std::pow(circle.radius, 2))
+    if (Geo::distance_square(point, circle) <= Math::pow(circle.radius, 2))
     {
         return false;
     }
     if (point.y == circle.y)
     {
-        const Geo::Point point1(std::pow(circle.radius, 2) / (point.x - circle.x) + circle.x, -100);
-        const Geo::Point point2(std::pow(circle.radius, 2) / (point.x - circle.x) + circle.x, 100);
+        const Geo::Point point1(Math::pow(circle.radius, 2) / (point.x - circle.x) + circle.x, -100);
+        const Geo::Point point2(Math::pow(circle.radius, 2) / (point.x - circle.x) + circle.x, 100);
         return Geo::is_intersected(point1, point2, circle, output0, output1, true);
     }
     else
     {
         const Geo::Point point1(-100,
-                                (std::pow(circle.radius, 2) - (point.x - circle.x) * (-100 - circle.x)) / (point.y - circle.y) + circle.y);
+                                (Math::pow(circle.radius, 2) - (point.x - circle.x) * (-100 - circle.x)) / (point.y - circle.y) + circle.y);
         const Geo::Point point2(100,
-                                (std::pow(circle.radius, 2) - (point.x - circle.x) * (100 - circle.x)) / (point.y - circle.y) + circle.y);
+                                (Math::pow(circle.radius, 2) - (point.x - circle.x) * (100 - circle.x)) / (point.y - circle.y) + circle.y);
         return Geo::is_intersected(point1, point2, circle, output0, output1, true);
     }
 }
@@ -36,22 +37,22 @@ bool Geo::tangency_point(const Point &point, const Ellipse &ellipse, Point &outp
     const double aa = Geo::distance_square(ellipse.a0(), ellipse.a1()) / 4;
     const double bb = Geo::distance_square(ellipse.b0(), ellipse.b1()) / 4;
     const double a1 = coord.x / aa, b1 = coord.y / bb;
-    const double a = std::pow(a1, 2) * aa + std::pow(b1, 2) * bb;
+    const double a = Math::pow(a1, 2) * aa + Math::pow(b1, 2) * bb;
     if (b1 != 0)
     {
         const double b = -2 * a1 * aa;
-        const double c = (1 - std::pow(b1, 2) * bb) * aa;
-        output0.x = (-b - std::sqrt(std::pow(b, 2) - 4 * a * c)) / (2 * a);
-        output1.x = (-b + std::sqrt(std::pow(b, 2) - 4 * a * c)) / (2 * a);
+        const double c = (1 - Math::pow(b1, 2) * bb) * aa;
+        output0.x = (-b - std::sqrt(Math::pow(b, 2) - 4 * a * c)) / (2 * a);
+        output1.x = (-b + std::sqrt(Math::pow(b, 2) - 4 * a * c)) / (2 * a);
         output0.y = (1 - a1 * output0.x) / b1;
         output1.y = (1 - a1 * output1.x) / b1;
     }
     else
     {
         const double b = -2 * b1 * bb;
-        const double c = (1 - std::pow(a1, 2) * aa) * bb;
-        output0.y = (-b - std::sqrt(std::pow(b, 2) - 4 * a * c)) / (2 * a);
-        output1.y = (-b + std::sqrt(std::pow(b, 2) - 4 * a * c)) / (2 * a);
+        const double c = (1 - Math::pow(a1, 2) * aa) * bb;
+        output0.y = (-b - std::sqrt(Math::pow(b, 2) - 4 * a * c)) / (2 * a);
+        output1.y = (-b + std::sqrt(Math::pow(b, 2) - 4 * a * c)) / (2 * a);
         output0.x = (1 - b1 * output0.y) / a1;
         output1.x = (1 - b1 * output1.y) / a1;
     }
@@ -80,13 +81,13 @@ int Geo::tangency_point(const Point &point, const CubicBezier &bezier, std::vect
             Geo::Point head, tail;
             for (int j = 0; j < order; ++j)
             {
-                head += (bezier.control_points[i + j] * (nums[j] * std::pow(1 - t1, order - j - 1) * std::pow(t1, j)));
-                tail += (bezier.control_points[i + j + 1] * (nums[j] * std::pow(1 - t1, order - j - 1) * std::pow(t1, j)));
+                head += (bezier.control_points[i + j] * (nums[j] * Math::pow(1 - t1, order - j - 1) * Math::pow(t1, j)));
+                tail += (bezier.control_points[i + j + 1] * (nums[j] * Math::pow(1 - t1, order - j - 1) * Math::pow(t1, j)));
             }
             Geo::Point coord;
             for (int j = 0; j <= order; ++j)
             {
-                coord += (bezier.control_points[j + i] * (nums1[j] * std::pow(1 - t1, order - j) * std::pow(t1, j)));
+                coord += (bezier.control_points[j + i] * (nums1[j] * Math::pow(1 - t1, order - j) * Math::pow(t1, j)));
             }
             angles[1] = Geo::cross(coord, point, head, tail);
             if (angles[0] * angles[1] <= 0)
@@ -104,13 +105,13 @@ int Geo::tangency_point(const Point &point, const CubicBezier &bezier, std::vect
                 Geo::Point coord;
                 for (int j = 0; j <= order; ++j)
                 {
-                    coord += (bezier.control_points[i + j] * (nums1[j] * std::pow(1 - t0, order - j) * std::pow(t0, j)));
+                    coord += (bezier.control_points[i + j] * (nums1[j] * Math::pow(1 - t0, order - j) * Math::pow(t0, j)));
                 }
                 Geo::Point head, tail;
                 for (int j = 0; j < order; ++j)
                 {
-                    head += (bezier.control_points[i + j] * (nums[j] * std::pow(1 - t0, order - j - 1) * std::pow(t0, j)));
-                    tail += (bezier.control_points[i + j + 1] * (nums[j] * std::pow(1 - t0, order - j - 1) * std::pow(t0, j)));
+                    head += (bezier.control_points[i + j] * (nums[j] * Math::pow(1 - t0, order - j - 1) * Math::pow(t0, j)));
+                    tail += (bezier.control_points[i + j + 1] * (nums[j] * Math::pow(1 - t0, order - j - 1) * Math::pow(t0, j)));
                 }
                 angles[0] = Geo::cross(coord, point, head, tail);
             }
@@ -118,13 +119,13 @@ int Geo::tangency_point(const Point &point, const CubicBezier &bezier, std::vect
                 Geo::Point coord;
                 for (int j = 0; j <= order; ++j)
                 {
-                    coord += (bezier.control_points[i + j] * (nums1[j] * std::pow(1 - t1, order - j) * std::pow(t1, j)));
+                    coord += (bezier.control_points[i + j] * (nums1[j] * Math::pow(1 - t1, order - j) * Math::pow(t1, j)));
                 }
                 Geo::Point head, tail;
                 for (int j = 0; j < order; ++j)
                 {
-                    head += (bezier.control_points[i + j] * (nums[j] * std::pow(1 - t1, order - j - 1) * std::pow(t1, j)));
-                    tail += (bezier.control_points[i + j + 1] * (nums[j] * std::pow(1 - t1, order - j - 1) * std::pow(t1, j)));
+                    head += (bezier.control_points[i + j] * (nums[j] * Math::pow(1 - t1, order - j - 1) * Math::pow(t1, j)));
+                    tail += (bezier.control_points[i + j + 1] * (nums[j] * Math::pow(1 - t1, order - j - 1) * Math::pow(t1, j)));
                 }
                 angles[1] = Geo::cross(coord, point, head, tail);
             }
@@ -134,13 +135,13 @@ int Geo::tangency_point(const Point &point, const CubicBezier &bezier, std::vect
                 Geo::Point coord;
                 for (int j = 0; j <= order; ++j)
                 {
-                    coord += (bezier.control_points[i + j] * (nums1[j] * std::pow(1 - t, order - j) * std::pow(t, j)));
+                    coord += (bezier.control_points[i + j] * (nums1[j] * Math::pow(1 - t, order - j) * Math::pow(t, j)));
                 }
                 Geo::Point head, tail;
                 for (int j = 0; j < order; ++j)
                 {
-                    head += (bezier.control_points[i + j] * (nums[j] * std::pow(1 - t, order - j - 1) * std::pow(t, j)));
-                    tail += (bezier.control_points[i + j + 1] * (nums[j] * std::pow(1 - t, order - j - 1) * std::pow(t, j)));
+                    head += (bezier.control_points[i + j] * (nums[j] * Math::pow(1 - t, order - j - 1) * Math::pow(t, j)));
+                    tail += (bezier.control_points[i + j + 1] * (nums[j] * Math::pow(1 - t, order - j - 1) * Math::pow(t, j)));
                 }
                 const double angle = Geo::angle(coord, point, head, tail);
                 if (angle * angles[0] <= 0)
@@ -168,13 +169,13 @@ int Geo::tangency_point(const Point &point, const CubicBezier &bezier, std::vect
             Geo::Point coord;
             for (int j = 0; j <= order; ++j)
             {
-                coord += (bezier.control_points[i + j] * (nums1[j] * std::pow(1 - t1, order - j) * std::pow(t1, j)));
+                coord += (bezier.control_points[i + j] * (nums1[j] * Math::pow(1 - t1, order - j) * Math::pow(t1, j)));
             }
             Geo::Point head, tail;
             for (int j = 0; j < order; ++j)
             {
-                head += (bezier.control_points[i + j] * (nums[j] * std::pow(1 - t1, order - j - 1) * std::pow(t1, j)));
-                tail += (bezier.control_points[i + j + 1] * (nums[j] * std::pow(1 - t1, order - j - 1) * std::pow(t1, j)));
+                head += (bezier.control_points[i + j] * (nums[j] * Math::pow(1 - t1, order - j - 1) * Math::pow(t1, j)));
+                tail += (bezier.control_points[i + j + 1] * (nums[j] * Math::pow(1 - t1, order - j - 1) * Math::pow(t1, j)));
             }
             if (std::abs(Geo::angle(coord, point, head, tail)) < 1e-4 ||
                 std::abs(std::abs(Geo::angle(coord, point, head, tail)) - Geo::PI) < 1e-4)

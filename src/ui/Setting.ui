@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>400</width>
-    <height>400</height>
+    <height>420</height>
    </rect>
   </property>
   <property name="minimumSize">
@@ -29,8 +29,11 @@
     <normaloff>:/DSV2.ico</normaloff>:/DSV2.ico</iconset>
   </property>
   <property name="styleSheet">
-   <string notr="true">QDialog{background-color: rgb(50, 50, 51);
-color: rgb(230, 230, 230);}
+   <string notr="true">QDialog, QWidget
+{
+	background-color: rgb(50, 50, 51);
+	color: rgb(230, 230, 230);
+}
 </string>
   </property>
   <layout class="QVBoxLayout" name="verticalLayout">
@@ -42,8 +45,31 @@ color: rgb(230, 230, 230);}
       </font>
      </property>
      <property name="styleSheet">
-      <string notr="true">background-color: rgb(50, 50, 51);
-color: rgb(230, 230, 230);</string>
+      <string notr="true">QScrollBar:vertical
+{
+	width:6px; 
+	background:transparent;
+	margin:0px,1px,0px,1px;
+	padding-top:0px;
+	padding-bottom:0px;
+	border-radius:3px;
+}
+QScrollBar::handle:vertical
+{
+	width:6px;
+	background:rgb(90, 90, 91);
+	border-radius:3px;
+}
+QScrollBar::add-page,QScrollBar::sub-page
+{
+	background:transparent;
+	border-radius:2px;
+}
+QScrollBar::add-line,QScrollBar::sub-line
+{
+	height:0px;
+	width:0px;
+}</string>
      </property>
      <property name="locale">
       <locale language="English" country="UnitedStates"/>
@@ -54,6 +80,9 @@ color: rgb(230, 230, 230);</string>
      <property name="frameShadow">
       <enum>QFrame::Shadow::Plain</enum>
      </property>
+     <property name="horizontalScrollBarPolicy">
+      <enum>Qt::ScrollBarPolicy::ScrollBarAlwaysOff</enum>
+     </property>
      <property name="widgetResizable">
       <bool>true</bool>
      </property>
@@ -63,7 +92,7 @@ color: rgb(230, 230, 230);</string>
         <x>0</x>
         <y>0</y>
         <width>380</width>
-        <height>350</height>
+        <height>370</height>
        </rect>
       </property>
       <property name="font">
@@ -535,7 +564,7 @@ QComboBox QAbstractItemView::item:selected
            </item>
           </widget>
          </item>
-         <item row="7" column="0">
+         <item row="8" column="0">
           <widget class="QLabel" name="label_5">
            <property name="minimumSize">
             <size>
@@ -553,7 +582,7 @@ QComboBox QAbstractItemView::item:selected
            </property>
           </widget>
          </item>
-         <item row="7" column="1">
+         <item row="8" column="1">
           <widget class="QDoubleSpinBox" name="offset_tolerance">
            <property name="minimumSize">
             <size>
@@ -578,21 +607,27 @@ QComboBox QAbstractItemView::item:selected
            <property name="buttonSymbols">
             <enum>QAbstractSpinBox::ButtonSymbols::NoButtons</enum>
            </property>
+           <property name="suffix">
+            <string>%</string>
+           </property>
            <property name="decimals">
-            <number>4</number>
+            <number>2</number>
            </property>
            <property name="minimum">
-            <double>0.000100000000000</double>
+            <double>0.010000000000000</double>
            </property>
            <property name="maximum">
-            <double>0.100000000000000</double>
+            <double>100.000000000000000</double>
            </property>
            <property name="singleStep">
-            <double>0.001000000000000</double>
+            <double>0.100000000000000</double>
+           </property>
+           <property name="value">
+            <double>0.100000000000000</double>
            </property>
           </widget>
          </item>
-         <item row="8" column="0">
+         <item row="9" column="0">
           <widget class="QLabel" name="label_6">
            <property name="minimumSize">
             <size>
@@ -610,7 +645,7 @@ QComboBox QAbstractItemView::item:selected
            </property>
           </widget>
          </item>
-         <item row="8" column="1">
+         <item row="9" column="1">
           <widget class="QSpinBox" name="offset_sample_count">
            <property name="minimumSize">
             <size>
@@ -638,6 +673,61 @@ QComboBox QAbstractItemView::item:selected
            </property>
            <property name="value">
             <number>10</number>
+           </property>
+          </widget>
+         </item>
+         <item row="7" column="0">
+          <widget class="QLabel" name="label_7">
+           <property name="minimumSize">
+            <size>
+             <width>0</width>
+             <height>22</height>
+            </size>
+           </property>
+           <property name="font">
+            <font>
+             <pointsize>10</pointsize>
+            </font>
+           </property>
+           <property name="text">
+            <string>Offset Flatness</string>
+           </property>
+          </widget>
+         </item>
+         <item row="7" column="1">
+          <widget class="QDoubleSpinBox" name="offset_flatness">
+           <property name="minimumSize">
+            <size>
+             <width>0</width>
+             <height>22</height>
+            </size>
+           </property>
+           <property name="frame">
+            <bool>false</bool>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignmentFlag::AlignCenter</set>
+           </property>
+           <property name="buttonSymbols">
+            <enum>QAbstractSpinBox::ButtonSymbols::NoButtons</enum>
+           </property>
+           <property name="suffix">
+            <string>%</string>
+           </property>
+           <property name="decimals">
+            <number>1</number>
+           </property>
+           <property name="minimum">
+            <double>0.100000000000000</double>
+           </property>
+           <property name="maximum">
+            <double>100.000000000000000</double>
+           </property>
+           <property name="singleStep">
+            <double>0.100000000000000</double>
+           </property>
+           <property name="value">
+            <double>4.000000000000000</double>
            </property>
           </widget>
          </item>

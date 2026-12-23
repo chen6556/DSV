@@ -35,6 +35,6 @@ bool offset(const Circle &input, Circle &result, const double distance);
 
 bool offset(const AABBRect &input, AABBRect &result, const double distance);
 
-bool offset(const CubicBezier &bezier, std::vector<CubicBezier> &result, const double distance, const double tolerance,
-            const int sample_count);
+bool offset(const CubicBezier &bezier, std::vector<CubicBezier> &result, const double distance, const double flatness,
+            const double tolerance, const int sample_count);
 } // namespace Geo

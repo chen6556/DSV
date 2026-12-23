@@ -146,7 +146,7 @@ void OffsetTest::test_bezier()
     {
         const Geo::CubicBezier bezier({Geo::Point(0, 0), Geo::Point(100, 100), Geo::Point(200, 0), Geo::Point(300, 100)}, true);
         std::vector<Geo::CubicBezier> result;
-        Geo::offset(bezier, result, 34.0, 1e-4, 50);
+        Geo::offset(bezier, result, 34.0, 0.02, 1e-4, 50);
         TEST(!result.empty(), "Bezier offset succeeded")
         std::vector<double> tolerances;
         for (size_t i = 0, count = bezier.control_points.size() / 3; i < count; ++i)
@@ -185,7 +185,7 @@ void OffsetTest::test_bezier()
     {
         const Geo::CubicBezier bezier({Geo::Point(-100, -100), Geo::Point(-100, 100), Geo::Point(100, 100), Geo::Point(100, -100)}, true);
         std::vector<Geo::CubicBezier> result;
-        Geo::offset(bezier, result, 34.0, 1e-4, 50);
+        Geo::offset(bezier, result, 34.0, 0.02, 1e-4, 50);
         TEST(!result.empty(), "Bezier offset succeeded")
         std::vector<double> tolerances;
         for (size_t i = 0, count = bezier.control_points.size() / 3; i < count; ++i)
@@ -224,7 +224,7 @@ void OffsetTest::test_bezier()
     {
         const Geo::CubicBezier bezier({Geo::Point(-200, 100), Geo::Point(-100, 100), Geo::Point(100, 100), Geo::Point(200, 100)}, true);
         std::vector<Geo::CubicBezier> result;
-        Geo::offset(bezier, result, 34.0, 1e-4, 50);
+        Geo::offset(bezier, result, 34.0, 0.02, 1e-4, 50);
         TEST(!result.empty(), "Bezier offset succeeded")
         std::vector<double> tolerances;
         for (size_t i = 0, count = bezier.control_points.size() / 3; i < count; ++i)

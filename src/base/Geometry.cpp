@@ -2237,7 +2237,6 @@ void CubicBezier::update_shape(const double step, const double down_sampling_val
     {
         return;
     }
-    const int nums[4] = {1, 3, 3, 1};
 
     for (size_t i = 0, end = control_points.size() - 3; i < end; i += 3)
     {
@@ -2245,11 +2244,10 @@ void CubicBezier::update_shape(const double step, const double down_sampling_val
         double t = 0;
         while (t <= 1)
         {
-            Geo::Point point;
-            for (int j = 0; j <= 3; ++j)
-            {
-                point += (control_points[j + i] * (nums[j] * std::pow(1 - t, 3 - j) * std::pow(t, j)));
-            }
+            Geo::Point point = control_points[i] * ((1 - t) * (1 - t) * (1 - t));
+            point += (control_points[i + 1] * ((1 - t) * (1 - t) * t * 3));
+            point += (control_points[i + 2] * ((1 - t) * t * t * 3));
+            point += (control_points[i + 3] * (t * t * t));
             _shape.append(point);
             t += step;
         }
@@ -2349,15 +2347,12 @@ Point CubicBezier::tangent(const size_t index, const double t) const
         return Point();
     }
 
-    const int nums[3] = {1, 2, 1};
     const Geo::Point points[3] = {(control_points[1 + index * 3] - control_points[index * 3]) * 3,
                                   (control_points[2 + index * 3] - control_points[1 + index * 3]) * 3,
                                   (control_points[3 + index * 3] - control_points[2 + index * 3]) * 3};
-    Geo::Point vec;
-    for (int i = 0; i < 3; ++i)
-    {
-        vec += (points[i] * (nums[i] * std::pow(1 - t, 3 - i - 1) * std::pow(t, i)));
-    }
+    Geo::Point vec = points[0] * ((1 - t) * (1 - t));
+    vec += (points[1] * ((1 - t) * t * 2));
+    vec += (points[2] * (t * t));
     return vec;
 }
 
@@ -2373,13 +2368,11 @@ Point CubicBezier::shape_point(const size_t index, const double t) const
     {
         return Point();
     }
-    const int nums[4] = {1, 3, 3, 1};
 
-    Geo::Point point;
-    for (int j = 0; j <= 3; ++j)
-    {
-        point += (control_points[j + index * 3] * (nums[j] * std::pow(1 - t, 3 - j) * std::pow(t, j)));
-    }
+    Geo::Point point = control_points[index * 3] * (1 - t) * (1 - t) * (1 - t);
+    point += (control_points[index * 3 + 1] * (3 * (1 - t) * (1 - t) * t));
+    point += (control_points[index * 3 + 2] * (3 * (1 - t) * t * t));
+    point += (control_points[index * 3 + 3] * (t * t * t));
     return point;
 }
 
@@ -2400,7 +2393,7 @@ CubicBezier *CubicBezier::range(const size_t index0, const double t0, const size
         for (int i = 0; i <= order; ++i)
         {
             temp_controls.emplace_back(control_points[i + index0 * order]);
-            pos += (temp_controls.back() * (nums[i] * std::pow(1 - t0, order - i) * std::pow(t0, i)));
+            pos += (temp_controls.back() * (nums[i] * Math::pow(1 - t0, order - i) * Math::pow(t0, i)));
         }
         for (int i = 0; i < order; ++i)
         {
@@ -2446,7 +2439,7 @@ CubicBezier *CubicBezier::range(const size_t index0, const double t0, const size
         for (int i = 0; i <= order; ++i)
         {
             temp_controls.emplace_back(result_controls[i + index2 * order]);
-            pos += (temp_controls.back() * (nums[i] * std::pow(1 - t2, order - i) * std::pow(t2, i)));
+            pos += (temp_controls.back() * (nums[i] * Math::pow(1 - t2, order - i) * Math::pow(t2, i)));
         }
         for (int i = 0; i < order; ++i)
         {
@@ -2824,7 +2817,7 @@ AABBRect Ellipse::aabbrect() const
     const Geo::Point center = (_a[0] + _a[1] + _b[0] + _b[1]) / 4;
     const double aa = Geo::distance_square(_a[0], _a[1]) / 4, bb = Geo::distance_square(_b[0], _b[1]) / 4;
     const Geo::Vector vec = _a[0] - _a[1];
-    const double cc = std::pow(vec.x, 2) / (std::pow(vec.x, 2) + std::pow(vec.y, 2));
+    const double cc = Math::pow(vec.x, 2) / (Math::pow(vec.x, 2) + Math::pow(vec.y, 2));
     const double ss = 1 - cc;
     AABBRect params;
     params.left = center.x - std::sqrt(aa * cc + bb * ss);
@@ -3601,17 +3594,17 @@ void QuadBSpline::update_control_points() // 从LibreCAD抄的
         double *pdDiag2 = &matrix[2 * n - 5];
 
         // 由 Ly = b 求解y
-        dx[0] = (path_points[1].x - path_points[0].x * std::pow(1.0 - dt[0], 2)) / pdDiag[0];
-        dy[0] = (path_points[1].y - path_points[0].y * std::pow(1.0 - dt[0], 2)) / pdDiag[0];
+        dx[0] = (path_points[1].x - path_points[0].x * Math::pow(1.0 - dt[0], 2)) / pdDiag[0];
+        dy[0] = (path_points[1].y - path_points[0].y * Math::pow(1.0 - dt[0], 2)) / pdDiag[0];
         for (int i = 1; i < dim - 1; i++)
         {
             dx[i] = (path_points[i + 1].x - pdDiag2[i - 1] * dx[i - 1]) / pdDiag[i];
             dy[i] = (path_points[i + 1].y - pdDiag2[i - 1] * dy[i - 1]) / pdDiag[i];
         }
         dx[dim - 1] =
-            ((path_points[dim].x - path_points[dim + 1].x * std::pow(dt[n - 3], 2)) - pdDiag2[dim - 2] * dx[dim - 2]) / pdDiag[dim - 1];
+            ((path_points[dim].x - path_points[dim + 1].x * Math::pow(dt[n - 3], 2)) - pdDiag2[dim - 2] * dx[dim - 2]) / pdDiag[dim - 1];
         dy[dim - 1] =
-            ((path_points[dim].y - path_points[dim + 1].y * std::pow(dt[n - 3], 2)) - pdDiag2[dim - 2] * dy[dim - 2]) / pdDiag[dim - 1];
+            ((path_points[dim].y - path_points[dim + 1].y * Math::pow(dt[n - 3], 2)) - pdDiag2[dim - 2] * dy[dim - 2]) / pdDiag[dim - 1];
 
         // 由 Trans(L)x = y 求解x
         dx2[dim - 1] = dx[dim - 1] / pdDiag[dim - 1];
@@ -3646,8 +3639,8 @@ bool QuadBSpline::get_three_points_control(const Point &point0, const Point &poi
     }
     else
     {
-        output.x = (point1.x - point0.x * std::pow(1.0 - dt, 2) - point2.x * std::pow(dt, 2)) / (dt * (1 - dt) * 2);
-        output.y = (point1.y - point0.y * std::pow(1.0 - dt, 2) - point2.y * std::pow(dt, 2)) / (dt * (1 - dt) * 2);
+        output.x = (point1.x - point0.x * Math::pow(1.0 - dt, 2) - point2.x * Math::pow(dt, 2)) / (dt * (1 - dt) * 2);
+        output.y = (point1.y - point0.y * Math::pow(1.0 - dt, 2) - point2.y * Math::pow(dt, 2)) / (dt * (1 - dt) * 2);
         return true;
     }
 }
@@ -3666,15 +3659,15 @@ void QuadBSpline::get_matrix(const size_t count, const std::vector<double> &dt, 
         double *pdDiag1 = &res[count - 2];     // 上对角线元素
         double *pdDiag2 = &res[2 * count - 5]; // 下对角线元素
 
-        double x3 = std::pow(dt[0], 2) / 2.0; // 首部点使用非均匀B样条曲线公式计算
+        double x3 = Math::pow(dt[0], 2) / 2.0; // 首部点使用非均匀B样条曲线公式计算
         double x2 = 2.0 * dt[0] * (1.0 - dt[0]) + x3;
         pdDiag[0] = std::sqrt(x2);   // L矩阵主对角线第一个元素,使用平方根分解而非追赶分解
         pdDiag1[0] = x3 / pdDiag[0]; // U矩阵上对角线第一个元素
 
         for (size_t i = 1; i < count - 3; ++i)
         {
-            double x1 = std::pow(1.0 - dt[i], 2) / 2.0;
-            x3 = std::pow(dt[i], 2) / 2.0; // 除去首尾两点,中间部分的点按照均匀B样条曲线公式计算
+            double x1 = Math::pow(1.0 - dt[i], 2) / 2.0;
+            x3 = Math::pow(dt[i], 2) / 2.0; // 除去首尾两点,中间部分的点按照均匀B样条曲线公式计算
             x2 = x1 + 2.0 * dt[i] * (1.0 - dt[i]) + x3;
 
             pdDiag2[i - 1] = x1 / pdDiag[i - 1];                         // L矩阵下对角线元素
@@ -3682,7 +3675,7 @@ void QuadBSpline::get_matrix(const size_t count, const std::vector<double> &dt, 
             pdDiag1[i] = x3 / pdDiag[i];                                 // U矩阵上对角线元素
         }
 
-        double x1 = std::pow(1.0 - dt[count - 3], 2) / 2.0; // 尾部点使用非均匀B样条曲线公式计算
+        double x1 = Math::pow(1.0 - dt[count - 3], 2) / 2.0; // 尾部点使用非均匀B样条曲线公式计算
         x2 = x1 + 2.0 * dt[count - 3] * (1.0 - dt[count - 3]);
         pdDiag2[count - 4] = x1 / pdDiag[count - 4];                                 // U矩阵下对角线最后一个元素
         pdDiag[count - 3] = std::sqrt(x2 - pdDiag1[count - 4] * pdDiag2[count - 4]); // L矩阵主对角线最后一个元素,使用平方根分解而非追赶分解
@@ -4144,23 +4137,23 @@ void CubicBSpline::update_control_points()
     double *e = new double[n];
     double *f = new double[n];
     // 抛物线条件
-    a[0] = 1 - delta[3] * delta[4] / std::pow(delta[3] + delta[4], 2);
+    a[0] = 1 - delta[3] * delta[4] / Math::pow(delta[3] + delta[4], 2);
     b[0] = delta[3] / (delta[3] + delta[4]) * (delta[4] / (delta[3] + delta[4]) - delta[3] / (delta[3] + delta[4] + delta[5]));
-    c[0] = std::pow(delta[3], 2) / ((delta[3] + delta[4]) * (delta[3] + delta[4] + delta[5]));
+    c[0] = Math::pow(delta[3], 2) / ((delta[3] + delta[4]) * (delta[3] + delta[4] + delta[5]));
     e[0] = (path_points[0].x + 2 * path_points[1].x) / 3;
     f[0] = (path_points[0].y + 2 * path_points[1].y) / 3;
-    a[n - 1] = -std::pow(delta[n + 1], 2) / ((delta[n] + delta[n + 1]) * (delta[n] + delta[n] + delta[n + 1]));
+    a[n - 1] = -Math::pow(delta[n + 1], 2) / ((delta[n] + delta[n + 1]) * (delta[n] + delta[n] + delta[n + 1]));
     b[n - 1] = delta[n + 1] / (delta[n] + delta[n + 1]) *
                (delta[n + 1] / (delta[n] + delta[n] + delta[n + 1]) - delta[n] / (delta[n] + delta[n + 1]));
-    c[n - 1] = delta[n] * delta[n + 1] / std::pow(delta[n] + delta[n + 1], 2) - 1;
+    c[n - 1] = delta[n] * delta[n + 1] / Math::pow(delta[n] + delta[n + 1], 2) - 1;
     e[n - 1] = -(path_points[n - 1].x + 2 * path_points[n - 2].x) / 3;
     f[n - 1] = -(path_points[n - 1].y + 2 * path_points[n - 2].y) / 3;
     for (size_t i = 1; i < n - 1; ++i)
     {
-        a[i] = std::pow(delta[i + 3], 2) / (delta[i + 1] + delta[i + 2] + delta[i + 3]);
+        a[i] = Math::pow(delta[i + 3], 2) / (delta[i + 1] + delta[i + 2] + delta[i + 3]);
         b[i] = delta[i + 3] * (delta[i + 1] + delta[i + 2]) / (delta[i + 1] + delta[i + 2] + delta[i + 3]) +
                delta[i + 2] * (delta[i + 3] + delta[i + 4]) / (delta[i + 2] + delta[i + 3] + delta[i + 4]);
-        c[i] = std::pow(delta[i + 2], 2) / (delta[i + 2] + delta[i + 3] + delta[i + 4]);
+        c[i] = Math::pow(delta[i + 2], 2) / (delta[i + 2] + delta[i + 3] + delta[i + 4]);
         e[i] = (delta[i + 2] + delta[i + 3]) * path_points[i].x;
         f[i] = (delta[i + 2] + delta[i + 3]) * path_points[i].y;
     }
@@ -4591,7 +4584,7 @@ Arc::Arc(const double startx, const double starty, const double endx, const doub
     control_points[0].x = startx, control_points[0].y = starty;
     control_points[2].x = endx, control_points[2].y = endy;
     radius = radius_;
-    const double b = std::sqrt(radius * radius - (std::pow(startx - endx, 2) + std::pow(starty - endy, 2)) / 4);
+    const double b = std::sqrt(radius * radius - (Math::pow(startx - endx, 2) + Math::pow(starty - endy, 2)) / 4);
     if (const Geo::Point mid((control_points[0] + control_points[2]) / 2); left_center)
     {
         const Geo::Vector vec((control_points[2] - control_points[0]).vertical().normalize());
@@ -4655,7 +4648,7 @@ Arc::Arc(const double x0, const double y0, const double x1, const double y1, con
     assert(-1 <= bulge && bulge <= 1 && bulge != 0);
     control_points[0].x = x0, control_points[0].y = y0;
     control_points[2].x = x1, control_points[2].y = y1;
-    radius = (Geo::distance(x0, y0, x1, y1) * (1 + std::pow(bulge, 2))) / (4 * std::abs(bulge));
+    radius = (Geo::distance(x0, y0, x1, y1) * (1 + Math::pow(bulge, 2))) / (4 * std::abs(bulge));
     {
         const Geo::Point line(x1 - x0, y1 - y0);
         const Geo::Point half_line = line / 2;

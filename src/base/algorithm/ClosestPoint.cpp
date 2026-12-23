@@ -329,7 +329,6 @@ int Geo::closest_point(const CubicBezier &bezier, const Point &point, std::vecto
                        std::vector<std::tuple<size_t, double, double, double>> *tvalues)
 {
     const int order = 3;
-    const int nums[4] = {1, 3, 3, 1};
     // index, points, distance
     std::vector<std::tuple<size_t, std::vector<Geo::Point>, double>> temp;
     for (size_t i = 0, end = bezier.control_points.size() - order; i < end; i += order)
@@ -339,11 +338,10 @@ int Geo::closest_point(const CubicBezier &bezier, const Point &point, std::vecto
         double t = 0;
         while (t <= 1)
         {
-            Geo::Point point;
-            for (int j = 0; j <= order; ++j)
-            {
-                point += (bezier.control_points[j + i] * (nums[j] * std::pow(1 - t, order - j) * std::pow(t, j)));
-            }
+            Geo::Point point = bezier.control_points[i] * ((1 - t) * (1 - t) * (1 - t));
+            point += (bezier.control_points[i + 1] * ((1 - t) * (1 - t) * t * 3));
+            point += (bezier.control_points[i + 2] * ((1 - t) * t * t * 3));
+            point += (bezier.control_points[i + 3] * (t * t * t));
             polyline.append(point);
             t += Geo::CubicBezier::default_step;
         }
@@ -378,11 +376,10 @@ int Geo::closest_point(const CubicBezier &bezier, const Point &point, std::vecto
             for (double x = lower; x < upper + step; x += step)
             {
                 x = x < upper ? x : upper;
-                Geo::Point coord;
-                for (int j = 0; j <= order; ++j)
-                {
-                    coord += (bezier.control_points[j + i] * (nums[j] * std::pow(1 - x, order - j) * std::pow(x, j)));
-                }
+                Geo::Point coord = bezier.control_points[i] * ((1 - x) * (1 - x) * (1 - x));
+                coord += (bezier.control_points[i + 1] * ((1 - x) * (1 - x) * x * 3));
+                coord += (bezier.control_points[i + 2] * ((1 - x) * x * x * 3));
+                coord += (bezier.control_points[i + 3] * (x * x * x));
                 if (double dis = Geo::distance(point, coord); dis < min_dis[1])
                 {
                     min_dis[1] = dis;
@@ -401,11 +398,10 @@ int Geo::closest_point(const CubicBezier &bezier, const Point &point, std::vecto
         lower = std::max(0.0, t - 0.001), upper = std::min(1.0, t + 0.001);
         const std::function<double(const double)> f = [&](const double t)
         {
-            Geo::Point coord;
-            for (int j = 0; j <= order; ++j)
-            {
-                coord += (bezier.control_points[j + i] * (nums[j] * std::pow(1 - t, order - j) * std::pow(t, j)));
-            }
+            Geo::Point coord = bezier.control_points[i] * ((1 - t) * (1 - t) * (1 - t));
+            coord += (bezier.control_points[i + 1] * ((1 - t) * (1 - t) * t * 3));
+            coord += (bezier.control_points[i + 2] * ((1 - t) * t * t * 3));
+            coord += (bezier.control_points[i + 3] * (t * t * t));
             return Geo::distance(coord, point) * 1e9;
         };
 
@@ -425,11 +421,10 @@ int Geo::closest_point(const CubicBezier &bezier, const Point &point, std::vecto
         upper = std::min(1.0, upper);
         t = Math::min_x_trichotomy(f, lower, upper);
 
-        Geo::Point coord;
-        for (int j = 0; j <= order; ++j)
-        {
-            coord += (bezier.control_points[j + i] * (nums[j] * std::pow(1 - t, order - j) * std::pow(t, j)));
-        }
+        Geo::Point coord = bezier.control_points[i] * ((1 - t) * (1 - t) * (1 - t));
+        coord += (bezier.control_points[i + 1] * ((1 - t) * (1 - t) * t * 3));
+        coord += (bezier.control_points[i + 2] * ((1 - t) * t * t * 3));
+        coord += (bezier.control_points[i + 3] * (t * t * t));
         result.emplace_back(i, t, coord);
     }
 

@@ -348,11 +348,42 @@ double bezier_offset_error(const double distance, const Geo::Point &point0, cons
         return -1;
     }
 }
+
+bool split_curve(const Geo::CubicBezier &bezier, std::vector<Geo::Point> &points)
+{
+    if (Geo::CubicBezier shape0, shape1; Geo::split(bezier, 0, 0.5, shape0, shape1))
+    {
+        if (points.back() == shape1.back())
+        {
+            for (int i = 2; i >= 0; --i)
+            {
+                points.emplace_back(shape1.control_points[i]);
+            }
+            for (int i = 2; i >= 0; --i)
+            {
+                points.emplace_back(shape0.control_points[i]);
+            }
+        }
+        else
+        {
+            for (int i = 2; i >= 0; --i)
+            {
+                points.emplace_back(shape0.control_points[i]);
+            }
+            for (int i = 2; i >= 0; --i)
+            {
+                points.emplace_back(shape1.control_points[i]);
+            }
+        }
+        return true;
+    }
+    return false;
+}
 } // namespace
 
 
-bool Geo::offset(const Geo::CubicBezier &bezier, std::vector<Geo::CubicBezier> &result, const double distance, const double tolerance,
-                 const int sample_count)
+bool Geo::offset(const Geo::CubicBezier &bezier, std::vector<Geo::CubicBezier> &result, const double distance, const double flatness,
+                 const double tolerance, const int sample_count)
 {
     result.clear();
     std::vector<size_t> split_indices;
@@ -367,6 +398,13 @@ bool Geo::offset(const Geo::CubicBezier &bezier, std::vector<Geo::CubicBezier> &
         }
         cache.emplace_back(points.back());
         const Geo::CubicBezier shape0(cache.begin(), cache.end(), false);
+
+        if (const double height = std::max(Geo::distance(cache[1], cache[0], cache[3], true),
+                                           Geo::distance(cache[2], cache[0], cache[3], true));
+            height / Geo::distance(cache[0], cache[3]) > flatness && split_curve(shape0, points))
+        {
+            continue;
+        }
 
         Geo::Point anchor(shape0.shape_point(0, 0.5));
         Geo::Point anchor_offset = anchor + shape0.vertical(0, 0.5).normalize() * distance;
@@ -383,7 +421,8 @@ bool Geo::offset(const Geo::CubicBezier &bezier, std::vector<Geo::CubicBezier> &
         if (const double delta = vec0.x * vec1.y - vec0.y * vec1.x; delta == 0)
         {
             // 切线平行时克莱姆法则无解，需判断曲线是否退化为直线
-            if ((cache[1] - cache[0]).cross(cache[3] - cache[0]) == 0 && (cache[2] - cache[0]).cross(cache[3] - cache[0]) == 0)
+            if ((cache[1] - cache[0]).cross(cache[3] - cache[0]) == 0 && vec0 * vec1 > 0 &&
+                (cache[2] - cache[0]).cross(cache[3] - cache[0]) == 0 && (cache[2] - cache[1]) * vec0 > 0)
             {
                 if (output.empty() || (!split_indices.empty() && output.size() == split_indices.back() + 1))
                 {
@@ -394,31 +433,9 @@ bool Geo::offset(const Geo::CubicBezier &bezier, std::vector<Geo::CubicBezier> &
                     output.emplace_back(temp[i]);
                 }
             }
-            else if (Geo::CubicBezier shape2, shape3; Geo::split(shape0, 0, 0.5, shape2, shape3))
+            else
             {
-                // 非直线但切线平行（如 S 形曲线），需分割递归
-                if (points.back() == shape3.back())
-                {
-                    for (int i = 2; i >= 0; --i)
-                    {
-                        points.emplace_back(shape3.control_points[i]);
-                    }
-                    for (int i = 2; i >= 0; --i)
-                    {
-                        points.emplace_back(shape2.control_points[i]);
-                    }
-                }
-                else
-                {
-                    for (int i = 2; i >= 0; --i)
-                    {
-                        points.emplace_back(shape2.control_points[i]);
-                    }
-                    for (int i = 2; i >= 0; --i)
-                    {
-                        points.emplace_back(shape3.control_points[i]);
-                    }
-                }
+                split_curve(shape0, points);
             }
         }
         else
@@ -453,38 +470,13 @@ bool Geo::offset(const Geo::CubicBezier &bezier, std::vector<Geo::CubicBezier> &
             }
             for (std::future<double> &f : futures)
             {
-                f.wait();
-                if (const double err = f.get(); err > max_err)
+                if (const double err = f.get(); err >= tolerance)
                 {
                     max_err = err;
+                    break;
                 }
             }
-            if (Geo::CubicBezier shape2, shape3; max_err >= tolerance && Geo::split(shape0, 0, 0.5, shape2, shape3))
-            {
-                if (points.back() == shape3.back())
-                {
-                    for (int i = 2; i >= 0; --i)
-                    {
-                        points.emplace_back(shape3.control_points[i]);
-                    }
-                    for (int i = 2; i >= 0; --i)
-                    {
-                        points.emplace_back(shape2.control_points[i]);
-                    }
-                }
-                else
-                {
-                    for (int i = 2; i >= 0; --i)
-                    {
-                        points.emplace_back(shape2.control_points[i]);
-                    }
-                    for (int i = 2; i >= 0; --i)
-                    {
-                        points.emplace_back(shape3.control_points[i]);
-                    }
-                }
-            }
-            else
+            if (!(max_err >= tolerance && split_curve(shape0, points)))
             {
                 if ((temp[3] - temp[0]) * (cache[3] - cache[0]) > 0)
                 {
@@ -626,6 +618,5 @@ bool Geo::offset(const Geo::CubicBezier &bezier, std::vector<Geo::CubicBezier> &
             }
         }
     }
-
     return !result.empty();
 }

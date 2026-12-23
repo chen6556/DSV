@@ -63,6 +63,31 @@ QListView::indicator:unchecked
 {
 	border:1 solid rgb(230, 230, 230);
 	border-radius:8;
+}
+QScrollBar:vertical
+{
+	width:6px; 
+	background:transparent;
+	margin:0px,1px,0px,1px;
+	padding-top:0px;
+	padding-bottom:0px;
+	border-radius:3px;
+}
+QScrollBar::handle:vertical
+{
+	width:6px;
+	background:rgb(90, 90, 91);
+	border-radius:3px;
+}
+QScrollBar::add-page,QScrollBar::sub-page
+{
+	background:transparent;
+	border-radius:2px;
+}
+QScrollBar::add-line,QScrollBar::sub-line
+{
+	height:0px;
+	width:0px;
 }</string>
      </property>
      <property name="frameShape">
@@ -70,9 +95,6 @@ QListView::indicator:unchecked
      </property>
      <property name="frameShadow">
       <enum>QFrame::Shadow::Plain</enum>
-     </property>
-     <property name="verticalScrollBarPolicy">
-      <enum>Qt::ScrollBarPolicy::ScrollBarAlwaysOff</enum>
      </property>
      <property name="horizontalScrollBarPolicy">
       <enum>Qt::ScrollBarPolicy::ScrollBarAlwaysOff</enum>

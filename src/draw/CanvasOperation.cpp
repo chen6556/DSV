@@ -6917,8 +6917,8 @@ bool OffsetOperation::mouse_press(QMouseEvent *event)
                         }
                     }
                     if (std::vector<Geo::CubicBezier> shapes;
-                        Geo::offset(beziershape, shapes, distance, GlobalSetting::setting().offset_tolerance,
-                                    GlobalSetting::setting().offset_sample_count))
+                        Geo::offset(beziershape, shapes, distance, GlobalSetting::setting().offset_flatness,
+                        GlobalSetting::setting().offset_tolerance, GlobalSetting::setting().offset_sample_count))
                     {
                         for (const Geo::CubicBezier &temp : shapes)
                         {
@@ -6942,7 +6942,8 @@ bool OffsetOperation::mouse_press(QMouseEvent *event)
                         }
                     }
                     if (std::vector<Geo::CubicBezier> shapes; Geo::offset(*bezier, shapes, distance,
-                        GlobalSetting::setting().offset_tolerance, GlobalSetting::setting().offset_sample_count))
+                        GlobalSetting::setting().offset_flatness, GlobalSetting::setting().offset_tolerance,
+                        GlobalSetting::setting().offset_sample_count))
                     {
                         for (const Geo::CubicBezier &temp : shapes)
                         {
@@ -7082,8 +7083,8 @@ bool OffsetOperation::mouse_move(QMouseEvent *event)
                     }
                 }
                 if (std::vector<Geo::CubicBezier> shapes;
-                    Geo::offset(beziershape, shapes, distance, GlobalSetting::setting().offset_tolerance,
-                                GlobalSetting::setting().offset_sample_count))
+                    Geo::offset(beziershape, shapes, distance, GlobalSetting::setting().offset_flatness,
+                    GlobalSetting::setting().offset_tolerance, GlobalSetting::setting().offset_sample_count))
                 {
                     this->info = QString("distance: %1").arg(distance);
                     for (const Geo::CubicBezier &temp : shapes)
@@ -7114,7 +7115,8 @@ bool OffsetOperation::mouse_move(QMouseEvent *event)
                     }
                 }
                 if (std::vector<Geo::CubicBezier> shapes; Geo::offset(*bezier, shapes, distance,
-                    GlobalSetting::setting().offset_tolerance, GlobalSetting::setting().offset_sample_count))
+                    GlobalSetting::setting().offset_flatness, GlobalSetting::setting().offset_tolerance, 
+                    GlobalSetting::setting().offset_sample_count))
                 {
                     this->info = QString("distance: %1").arg(distance);
                     for (const Geo::CubicBezier &temp : shapes)

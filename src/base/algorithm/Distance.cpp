@@ -60,7 +60,7 @@ double Geo::distance(const Point &point, const Point &start, const Point &end, c
     else
     {
         const double k = ((point.x - start.x) * (end.x - start.x) + (point.y - start.y) * (end.y - start.y)) /
-                         (std::pow(end.x - start.x, 2) + std::pow(end.y - start.y, 2));
+                         (Math::pow(end.x - start.x, 2) + Math::pow(end.y - start.y, 2));
         const double x = start.x + k * (end.x - start.x);
 
         if ((x >= start.x && x <= end.x) || (x <= start.x && x >= end.x))
@@ -90,7 +90,6 @@ double Geo::distance(const Point &point, const Polyline &polyline)
 double Geo::distance(const Point &point, const CubicBezier &bezier)
 {
     const int order = 3;
-    const int nums[4] = {1, 3, 3, 1};
     // index, points, distance
     std::vector<std::tuple<size_t, std::vector<Geo::Point>, double>> temp;
     for (size_t i = 0, end = bezier.control_points.size() - order; i < end; i += order)
@@ -100,11 +99,10 @@ double Geo::distance(const Point &point, const CubicBezier &bezier)
         double t = 0;
         while (t <= 1)
         {
-            Geo::Point point;
-            for (int j = 0; j <= order; ++j)
-            {
-                point += (bezier.control_points[j + i] * (nums[j] * std::pow(1 - t, order - j) * std::pow(t, j)));
-            }
+            Geo::Point point = bezier.control_points[i] * ((1 - t) * (1 - t) * (1 - t));
+            point += (bezier.control_points[i + 1] * ((1 - t) * (1 - t) * t * 3));
+            point += (bezier.control_points[i + 2] * ((1 - t) * t * t * 3));
+            point += (bezier.control_points[i + 3] * (t * t * t));
             polyline.append(point);
             t += Geo::CubicBezier::default_step;
         }
@@ -139,11 +137,10 @@ double Geo::distance(const Point &point, const CubicBezier &bezier)
             for (double x = lower; x < upper + step; x += step)
             {
                 x = x < upper ? x : upper;
-                Geo::Point coord;
-                for (int j = 0; j <= order; ++j)
-                {
-                    coord += (bezier.control_points[j + i] * (nums[j] * std::pow(1 - x, order - j) * std::pow(x, j)));
-                }
+                Geo::Point coord = bezier.control_points[i] * ((1 - x) * (1 - x) * (1 - x));
+                coord += (bezier.control_points[i + 1] * ((1 - x) * (1 - x) * x * 3));
+                coord += (bezier.control_points[i + 2] * ((1 - x) * x * x * 3));
+                coord += (bezier.control_points[i + 3] * (x * x * x));
                 if (double dis = Geo::distance(point, coord); dis < min_dis[1])
                 {
                     min_dis[1] = dis;
@@ -162,11 +159,10 @@ double Geo::distance(const Point &point, const CubicBezier &bezier)
         lower = std::max(0.0, t - 0.001), upper = std::min(1.0, t + 0.001);
         const std::function<double(const double)> f = [&](const double t)
         {
-            Geo::Point coord;
-            for (int j = 0; j <= order; ++j)
-            {
-                coord += (bezier.control_points[j + i] * (nums[j] * std::pow(1 - t, order - j) * std::pow(t, j)));
-            }
+            Geo::Point coord = bezier.control_points[i] * ((1 - t) * (1 - t) * (1 - t));
+            coord += (bezier.control_points[i + 1] * ((1 - t) * (1 - t) * t * 3));
+            coord += (bezier.control_points[i + 2] * ((1 - t) * t * t * 3));
+            coord += (bezier.control_points[i + 3] * (t * t * t));
             return Geo::distance(coord, point) * 1e9;
         };
         min_dis[0] = f(lower), min_dis[1] = f(t);
@@ -615,13 +611,13 @@ double Geo::distance_square(const Point &point, const Point &start, const Point 
     {
         if (infinite)
         {
-            return std::pow(point.x - start.x, 2);
+            return Math::pow(point.x - start.x, 2);
         }
         else
         {
             if ((point.y >= start.y && point.y <= end.y) || (point.y <= start.y && point.y >= end.y))
             {
-                return std::pow(point.x - start.x, 2);
+                return Math::pow(point.x - start.x, 2);
             }
             else
             {
@@ -633,13 +629,13 @@ double Geo::distance_square(const Point &point, const Point &start, const Point 
     {
         if (infinite)
         {
-            return std::pow(point.y - start.y, 2);
+            return Math::pow(point.y - start.y, 2);
         }
         else
         {
             if ((point.x >= start.x && point.x <= end.x) || (point.x <= start.x && point.x >= end.x))
             {
-                return std::pow(point.y - start.y, 2);
+                return Math::pow(point.y - start.y, 2);
             }
             else
             {
@@ -651,17 +647,17 @@ double Geo::distance_square(const Point &point, const Point &start, const Point 
     const double a = end.y - start.y, b = start.x - end.x, c = end.x * start.y - start.x * end.y;
     if (infinite)
     {
-        return std::pow(a * point.x + b * point.y + c, 2) / (a * a + b * b);
+        return Math::pow(a * point.x + b * point.y + c, 2) / (a * a + b * b);
     }
     else
     {
         const double k = ((point.x - start.x) * (end.x - start.x) + (point.y - start.y) * (end.y - start.y)) /
-                         (std::pow(end.x - start.x, 2) + std::pow(end.y - start.y, 2));
+                         (Math::pow(end.x - start.x, 2) + Math::pow(end.y - start.y, 2));
         const double x = start.x + k * (end.x - start.x);
 
         if ((x >= start.x && x <= end.x) || (x <= start.x && x >= end.x))
         {
-            return std::pow(a * point.x + b * point.y + c, 2) / (a * a + b * b);
+            return Math::pow(a * point.x + b * point.y + c, 2) / (a * a + b * b);
         }
         else
         {

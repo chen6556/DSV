@@ -178,7 +178,7 @@ QScrollBar:vertical
 QScrollBar::handle:vertical
 {
 	width:6px;
-	background:rgb(50, 50, 51);
+	background:rgb(90, 90, 91);
 	border-radius:3px;
 }
 QScrollBar::add-page:vertical,QScrollBar::sub-page:vertical
@@ -1403,8 +1403,8 @@ QScrollArea
             <rect>
              <x>0</x>
              <y>0</y>
-             <width>120</width>
-             <height>641</height>
+             <width>107</width>
+             <height>360</height>
             </rect>
            </property>
            <property name="layoutDirection">

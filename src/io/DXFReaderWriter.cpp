@@ -15,7 +15,7 @@ Bulge::Bulge(const double x0, const double y0, const double x1, const double y1,
 
 double Bulge::radius() const
 {
-    return (Geo::distance(start, end) * (1 + std::pow(tangent, 2))) / (4 * std::abs(tangent));
+    return (Geo::distance(start, end) * (1 + tangent * tangent)) / (4 * std::abs(tangent));
 }
 
 Geo::Point Bulge::relative_center() const

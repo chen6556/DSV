@@ -31,7 +31,6 @@ bool Geo::insert_point(Geo::CubicBezier &bezier, const size_t i, const double t)
         return false;
     }
 
-    const int nums[4] = {1, 3, 3, 1};
     std::vector<Geo::Point> control_points, result_points0, result_points1;
     for (int j = 0; j <= order; ++j)
     {

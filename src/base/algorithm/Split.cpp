@@ -44,7 +44,7 @@ bool Geo::split(const CubicBezier &bezier, const size_t i, const double t, Cubic
     for (int j = 0; j <= order; ++j)
     {
         control_points.emplace_back(bezier.control_points[j + i * order]);
-        pos += (control_points.back() * (nums[j] * std::pow(1 - t, order - j) * std::pow(t, j)));
+        pos += (control_points.back() * (nums[j] * Math::pow(1 - t, order - j) * Math::pow(t, j)));
     }
     std::vector<Geo::Point> temp_points, result_points0, result_points1;
     for (int k = 0; k < order; ++k)

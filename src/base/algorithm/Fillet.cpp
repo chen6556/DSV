@@ -376,7 +376,7 @@ bool Geo::fillet(const Geo::Polyline &polyline0, const Geo::Point &point0, const
     double mid_t = 0;
     {
         std::vector<Geo::CubicBezier> offseted_beziers;
-        if (!Geo::offset(bezier1, offseted_beziers, bezier_offset_distance, 0.001, 60))
+        if (!Geo::offset(bezier1, offseted_beziers, bezier_offset_distance, 0.02, 0.001, 60))
         {
             return false;
         }
@@ -931,7 +931,7 @@ bool Geo::fillet(const Geo::CubicBezier &bezier0, const Geo::Point &point0, cons
     Geo::Point init_center;
     {
         std::vector<Geo::CubicBezier> offseted0, offseted1;
-        if (!Geo::offset(bezier0, offseted0, offset_distance0, 0.001, 60) || !Geo::offset(bezier1, offseted1, offset_distance1, 0.001, 60))
+        if (!Geo::offset(bezier0, offseted0, offset_distance0, 0.02, 0.001, 60) || !Geo::offset(bezier1, offseted1, offset_distance1, 0.02, 0.001, 60))
         {
             return false;
         }

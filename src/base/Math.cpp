@@ -139,13 +139,13 @@ int Math::bezier_bezier_f(const gsl_vector *v, void *params, gsl_vector *f)
     double coord0[2] = {0, 0}, coord1[2] = {0, 0};
     for (int i = 0; i <= bezier[0].order; ++i)
     {
-        coord0[0] += (bezier[0].points[i * 2] * bezier[0].values[i] * std::pow(1 - t0, bezier[0].order - i) * std::pow(t0, i));
-        coord0[1] += (bezier[0].points[i * 2 + 1] * bezier[0].values[i] * std::pow(1 - t0, bezier[0].order - i) * std::pow(t0, i));
+        coord0[0] += (bezier[0].points[i * 2] * bezier[0].values[i] * pow(1 - t0, bezier[0].order - i) * pow(t0, i));
+        coord0[1] += (bezier[0].points[i * 2 + 1] * bezier[0].values[i] * pow(1 - t0, bezier[0].order - i) * pow(t0, i));
     }
     for (int i = 0; i <= bezier[1].order; ++i)
     {
-        coord1[0] += (bezier[1].points[i * 2] * bezier[1].values[i] * std::pow(1 - t1, bezier[1].order - i) * std::pow(t1, i));
-        coord1[1] += (bezier[1].points[i * 2 + 1] * bezier[1].values[i] * std::pow(1 - t1, bezier[1].order - i) * std::pow(t1, i));
+        coord1[0] += (bezier[1].points[i * 2] * bezier[1].values[i] * pow(1 - t1, bezier[1].order - i) * pow(t1, i));
+        coord1[1] += (bezier[1].points[i * 2 + 1] * bezier[1].values[i] * pow(1 - t1, bezier[1].order - i) * pow(t1, i));
     }
     gsl_vector_set(f, 0, coord0[0] - coord1[0]);
     gsl_vector_set(f, 1, coord0[1] - coord1[1]);
@@ -240,9 +240,9 @@ int Math::bezier_bspline_f(const gsl_vector *v, void *params, gsl_vector *f)
     double coord0[2] = {0, 0}, coord1[2] = {0, 0};
     for (int i = 0; i <= curve->bezier.order; ++i)
     {
-        coord0[0] += (curve->bezier.points[i * 2] * curve->bezier.values[i] * std::pow(1 - t0, curve->bezier.order - i) * std::pow(t0, i));
+        coord0[0] += (curve->bezier.points[i * 2] * curve->bezier.values[i] * pow(1 - t0, curve->bezier.order - i) * pow(t0, i));
         coord0[1] +=
-            (curve->bezier.points[i * 2 + 1] * curve->bezier.values[i] * std::pow(1 - t0, curve->bezier.order - i) * std::pow(t0, i));
+            (curve->bezier.points[i * 2 + 1] * curve->bezier.values[i] * pow(1 - t0, curve->bezier.order - i) * pow(t0, i));
     }
     {
         double *nbasis = new double[curve->bspline.npts];
@@ -472,4 +472,56 @@ double Math::zero_x_bisection(const TartgetFunc &f, double l, double r)
         }
     }
     return (l + r) / 2;
+}
+
+double Math::pow(const double x, const int n)
+{
+    switch (n)
+    {
+    case 0:
+        return 1;
+    case 1:
+        return x;
+    case 2:
+        return x * x;
+    case 3:
+        return x * x * x;
+    case 4:
+        return x * x * x * x;
+    default:
+        {
+            double y = x;
+            for (int i = 1; i < n; ++i)
+            {
+                y *= x;
+            }
+            return y;
+        }
+    }
+}
+
+int Math::pos(const int x, const int n)
+{
+    switch (n)
+    {
+    case 0:
+        return 1;
+    case 1:
+        return x;
+    case 2:
+        return x * x;
+    case 3:
+        return x * x * x;
+    case 4:
+        return x * x * x * x;
+    default:
+        {
+            int y = x;
+            for (int i = 1; i < n; ++i)
+            {
+                y *= x;
+            }
+            return y;
+        }
+    }
 }

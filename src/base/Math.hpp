@@ -113,4 +113,8 @@ double max_x_trichotomy(const TartgetFunc &f, double l, double r);
 // 二分法计算函数取零值时的参数
 double zero_x_bisection(const TartgetFunc &f, double l, double r);
 
+double pow(const double x, const int n);
+
+int pos(const int x, const int n);
+
 }; // namespace Math
