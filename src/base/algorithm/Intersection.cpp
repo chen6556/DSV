@@ -393,6 +393,76 @@ int Geo::is_intersected(const Point &point0, const Point &point1, const Arc &arc
     }
 }
 
+
+namespace
+{
+void down_sampling(std::vector<std::tuple<Geo::Point, double>> &points, const double distance)
+{
+    for (size_t i = points.size() - 1; i > 0; --i)
+    {
+        if (std::get<0>(points[i]) == std::get<0>(points[i - 1]))
+        {
+            points.erase(points.begin() + i);
+        }
+    }
+    std::vector<bool> mask(points.size(), true);
+    std::vector<std::tuple<size_t, size_t>> stack;
+    mask.front() = mask.back() = false;
+    stack.emplace_back(0, mask.size() - 1);
+    while (!stack.empty())
+    {
+        const auto [index0, index1] = stack.back();
+        stack.pop_back();
+        double maxDistance = -1;
+        size_t index = index0;
+        for (size_t i = index0 + 1; i < index1; ++i)
+        {
+            if (const double currentDistance = Geo::distance(std::get<0>(points[i]),
+                std::get<0>(points[index0]), std::get<0>(points[index1]), false);
+                currentDistance > distance && maxDistance < currentDistance)
+            {
+                maxDistance = currentDistance;
+                index = i;
+            }
+        }
+        if (index > index0)
+        {
+            mask[index] = false;
+            stack.emplace_back(index0, index);
+            stack.emplace_back(index, index1);
+        }
+    }
+
+    for (size_t i = points.size() - 2; i > 0; --i)
+    {
+        if (mask[i])
+        {
+            points.erase(points.begin() + i);
+        }
+    }
+}
+
+Geo::AABBRect aabbrect(const std::vector<std::tuple<Geo::Point, double>> &points)
+{
+    Geo::AABBRect params;
+    if (points.empty())
+    {
+        return params;
+    }
+    params.left = params.right = std::get<0>(points.front()).x;
+    params.top = params.bottom = std::get<0>(points.front()).y;
+    for (const auto &[point, t] : points)
+    {
+        params.left = std::min(params.left, point.x);
+        params.bottom = std::min(params.bottom, point.y);
+        params.right = std::max(params.right, point.x);
+        params.top = std::max(params.top, point.y);
+    }
+    return params;
+}
+}
+
+
 int Geo::is_intersected(const Point &point0, const Point &point1, const CubicBezier &bezier, std::vector<Point> &intersections,
                         const bool infinite, std::vector<std::tuple<size_t, double, double, double>> *tvalues)
 {
@@ -400,40 +470,41 @@ int Geo::is_intersected(const Point &point0, const Point &point1, const CubicBez
     std::vector<Geo::Point> result;
     for (size_t i = 0, end = bezier.control_points.size() - order; i < end; i += order)
     {
-        Geo::Polyline polyline;
-        polyline.append(bezier.control_points[i]);
-        double t = 0;
-        while (t <= 1)
+        std::vector<std::tuple<Geo::Point, double>> vpoints;
+        vpoints.emplace_back(bezier.control_points[i], 0);
+        double t = Geo::CubicBezier::default_step;
+        while (t < 1)
         {
             Geo::Point point = bezier.control_points[i] * ((1 - t) * (1 - t) * (1 - t));
             point += (bezier.control_points[i + 1] * (3 * (1 - t) * (1 - t) * t));
             point += (bezier.control_points[i + 2] * (3 * (1 - t) * t * t));
             point += (bezier.control_points[i + 3] * (t * t * t));
-            polyline.append(point);
+            vpoints.emplace_back(point, t);
             t += Geo::CubicBezier::default_step;
         }
-        polyline.append(bezier.control_points[i + order]);
-        Geo::down_sampling(polyline, Geo::CubicBezier::default_down_sampling_value);
+        vpoints.emplace_back(bezier.control_points[i + order], 1);
+        ::down_sampling(vpoints, Geo::CubicBezier::default_down_sampling_value);
 
-        if (!infinite && !Geo::is_intersected(polyline.aabbrect(), point0, point1))
+        if (!infinite && !Geo::is_intersected(aabbrect(vpoints), point0, point1))
         {
             continue;
         }
 
-        std::vector<Geo::Point> temp;
-        for (size_t j = 1, count = polyline.size(); j < count; ++j)
+        std::vector<std::tuple<Geo::Point, double, double>> temp;
+        for (size_t j = 1, count = vpoints.size(); j < count; ++j)
         {
-            if (Geo::Point point; Geo::is_intersected(polyline[j - 1], polyline[j], point0, point1, point, infinite) &&
-                                  (!infinite || Geo::is_inside(point, polyline[j - 1], polyline[j], false)))
+            if (Geo::Point point;
+                Geo::is_intersected(std::get<0>(vpoints[j - 1]), std::get<0>(vpoints[j]), point0, point1, point, infinite) &&
+                (!infinite || Geo::is_inside(point, std::get<0>(vpoints[j - 1]), std::get<0>(vpoints[j]), false)))
             {
-                temp.emplace_back(point);
+                temp.emplace_back(point, std::get<1>(vpoints[j - 1]), std::get<1>(vpoints[j]));
             }
         }
 
-        for (Geo::Point &point : temp)
+        for (auto [point, left, right] : temp)
         {
-            t = 0;
-            double step = 1e-4, lower = 0, upper = 1;
+            t = std::max(0.0, left - 8e-3);
+            double step = 1e-4, lower = t, upper = std::min(1.0, right + 8e-3);
             double min_dis = DBL_MAX;
             while (min_dis > 1e-4 && step > 1e-12)
             {
@@ -1479,42 +1550,42 @@ int Geo::is_intersected(const Circle &circle, const CubicBezier &bezier, std::ve
     std::vector<Geo::Point> result;
     for (size_t i = 0, end = bezier.control_points.size() - order; i < end; i += order)
     {
-        Geo::Polyline polyline;
-        polyline.append(bezier.control_points[i]);
-        double t = 0;
+        std::vector<std::tuple<Geo::Point, double>> vpoints;
+        vpoints.emplace_back(bezier.control_points[i], 0);
+        double t = Geo::CubicBezier::default_step;
         while (t <= 1)
         {
             Geo::Point point = bezier.control_points[i] * ((1 - t) * (1 - t) * (1 - t));
             point += (bezier.control_points[i + 1] * ((1 - t) * (1 - t) * t * 3));
             point += (bezier.control_points[i + 2] * ((1 - t) * t * t * 3));
             point += (bezier.control_points[i + 3] * (t * t * t));
-            polyline.append(point);
+            vpoints.emplace_back(point, t);
             t += Geo::CubicBezier::default_step;
         }
-        polyline.append(bezier.control_points[i + order]);
-        Geo::down_sampling(polyline, Geo::CubicBezier::default_down_sampling_value);
+        vpoints.emplace_back(bezier.control_points[i + order], 1);
+        ::down_sampling(vpoints, Geo::CubicBezier::default_down_sampling_value);
 
-        if (!Geo::is_intersected(polyline.aabbrect(), circle.aabbrect()))
+        if (!Geo::is_intersected(aabbrect(vpoints), circle.aabbrect()))
         {
             continue;
         }
 
-        std::vector<Geo::Point> temp;
-        for (size_t j = 1, count = polyline.size(); j < count; ++j)
+        std::vector<std::tuple<Geo::Point, double, double>> temp;
+        for (size_t j = 1, count = vpoints.size(); j < count; ++j)
         {
             Geo::Point point0, point1;
-            switch (Geo::is_intersected(polyline[j - 1], polyline[j], circle, point0, point1, false))
+            switch (Geo::is_intersected(std::get<0>(vpoints[j - 1]), std::get<0>(vpoints[j]), circle, point0, point1, false))
             {
             case 2:
-                if (std::find(temp.begin(), temp.end(), point1) == temp.end())
+                if (std::find_if(temp.begin(), temp.end(), [&](const auto &item) { return std::get<0>(item) == point1; }) == temp.end())
                 {
-                    temp.emplace_back(point1);
+                    temp.emplace_back(point1, std::get<1>(vpoints[j - 1]), std::get<1>(vpoints[j]));
                 }
                 [[fallthrough]];
             case 1:
-                if (std::find(temp.begin(), temp.end(), point0) == temp.end())
+                if (std::find_if(temp.begin(), temp.end(), [&](const auto &item) { return std::get<0>(item) == point0; }) == temp.end())
                 {
-                    temp.emplace_back(point0);
+                    temp.emplace_back(point0, std::get<1>(vpoints[j - 1]), std::get<1>(vpoints[j]));
                 }
                 break;
             default:
@@ -1522,10 +1593,10 @@ int Geo::is_intersected(const Circle &circle, const CubicBezier &bezier, std::ve
             }
         }
 
-        for (Geo::Point &point : temp)
+        for (auto [point, left, right] : temp)
         {
-            t = 0;
-            double step = 1e-4, lower = 0, upper = 1;
+            t = std::max(0.0, left - 8e-3);
+            double step = 1e-4, lower = t, upper = std::min(1.0, right + 8e-3);
             double min_dis = DBL_MAX;
             while (min_dis > 1e-4 && step > 1e-12)
             {
@@ -1786,37 +1857,37 @@ int Geo::is_intersected(const Ellipse &ellipse, const CubicBezier &bezier, std::
     std::vector<Geo::Point> result;
     for (size_t i = 0, end = bezier.control_points.size() - order; i < end; i += order)
     {
-        Geo::Polyline polyline;
-        polyline.append(bezier.control_points[i]);
-        double t = 0;
+        std::vector<std::tuple<Geo::Point, double>> vpoints;
+        vpoints.emplace_back(bezier.control_points[i], 0);
+        double t = Geo::CubicBezier::default_step;
         while (t <= 1)
         {
             Geo::Point point = bezier.control_points[i] * ((1 - t) * (1 - t) * (1 - t));
             point += (bezier.control_points[i + 1] * ((1 - t) * (1 - t) * t * 3));
             point += (bezier.control_points[i + 2] * ((1 - t) * t * t * 3));
             point += (bezier.control_points[i + 3] * (t * t * t));
-            polyline.append(point);
+            vpoints.emplace_back(point, t);
             t += Geo::CubicBezier::default_step;
         }
-        polyline.append(bezier.control_points[i + order]);
-        Geo::down_sampling(polyline, Geo::CubicBezier::default_down_sampling_value);
+        vpoints.emplace_back(bezier.control_points[i + order], 1);
+        ::down_sampling(vpoints, Geo::CubicBezier::default_down_sampling_value);
 
-        std::vector<Geo::Point> temp;
-        for (size_t j = 1, count = polyline.size(); j < count; ++j)
+        std::vector<std::tuple<Geo::Point, double, double>> temp;
+        for (size_t j = 1, count = vpoints.size(); j < count; ++j)
         {
             Geo::Point point0, point1;
-            switch (Geo::is_intersected(polyline[j - 1], polyline[j], ellipse, point0, point1, false))
+            switch (Geo::is_intersected(std::get<0>(vpoints[j - 1]), std::get<0>(vpoints[j]), ellipse, point0, point1, false))
             {
             case 2:
-                if (std::find(temp.begin(), temp.end(), point1) == temp.end())
+                if (std::find_if(temp.begin(), temp.end(), [&](const auto &item) { return std::get<0>(item) == point1; }) == temp.end())
                 {
-                    temp.emplace_back(point1);
+                    temp.emplace_back(point1, std::get<1>(vpoints[j - 1]), std::get<1>(vpoints[j]));
                 }
                 [[fallthrough]];
             case 1:
-                if (std::find(temp.begin(), temp.end(), point0) == temp.end())
+                if (std::find_if(temp.begin(), temp.end(), [&](const auto &item) { return std::get<0>(item) == point0; }) == temp.end())
                 {
-                    temp.emplace_back(point0);
+                    temp.emplace_back(point0, std::get<1>(vpoints[j - 1]), std::get<1>(vpoints[j]));
                 }
                 break;
             default:
@@ -1824,10 +1895,10 @@ int Geo::is_intersected(const Ellipse &ellipse, const CubicBezier &bezier, std::
             }
         }
 
-        for (Geo::Point &point : temp)
+        for (auto [point, left, right] : temp)
         {
-            t = 0;
-            double step = 1e-4, lower = 0, upper = 1;
+            t = std::max(0.0, left - 8e-3);
+            double step = 1e-4, lower = t, upper = std::max(1.0, right + 8e-3);
             double min_dis = DBL_MAX;
             while (min_dis > 1e-4 && step > 1e-12)
             {
@@ -2145,49 +2216,51 @@ int Geo::is_intersected(const CubicBezier &bezier0, const CubicBezier &bezier1, 
     const size_t count = intersections.size();
     for (size_t p = 0, end0 = bezier0.control_points.size() - order; p < end0; p += order)
     {
-        Geo::Polyline polyline0;
+        std::vector<std::tuple<Geo::Point, double>> vpoints0;
         for (double t = 0; t <= 1; t += Geo::CubicBezier::default_step)
         {
             Geo::Point point = bezier0.control_points[p] * ((1 - t) * (1 - t) * (1 - t));
             point += (bezier0.control_points[p + 1] * ((1 -t) * (1 - t) * t * 3));
             point += (bezier0.control_points[p + 2] * ((1 -t) * t * t * 3));
             point += (bezier0.control_points[p + 3] * (t * t * t));
-            polyline0.append(point);
+            vpoints0.emplace_back(point, t);
         }
-        polyline0.append(bezier0.control_points[p + order]);
-        Geo::down_sampling(polyline0, Geo::CubicBezier::default_down_sampling_value);
+        vpoints0.emplace_back(bezier0.control_points[p + order], 1);
+        ::down_sampling(vpoints0, Geo::CubicBezier::default_down_sampling_value);
 
         for (size_t q = 0, end1 = bezier1.control_points.size() - order; q < end1; q += order)
         {
-            Geo::Polyline polyline1;
+            std::vector<std::tuple<Geo::Point, double>> vpoints1;
             for (double t = 0; t <= 1; t += Geo::CubicBezier::default_step)
             {
                 Geo::Point point = bezier1.control_points[q] * ((1 - t) * (1 - t) * (1 - t));
                 point += (bezier1.control_points[q + 1] * ((1 - t) * (1 - t) * t * 3));
                 point += (bezier1.control_points[q + 2] * ((1 - t) * t * t * 3));
                 point += (bezier1.control_points[q + 3] * (t * t * t));
-                polyline1.append(point);
+                vpoints1.emplace_back(point, t);
             }
-            polyline1.append(bezier1.control_points[q + order]);
-            Geo::down_sampling(polyline1, Geo::CubicBezier::default_down_sampling_value);
+            vpoints1.emplace_back(bezier1.control_points[q + order], 1);
+            ::down_sampling(vpoints1, Geo::CubicBezier::default_down_sampling_value);
 
-            if (!Geo::is_intersected(polyline0.aabbrect(), polyline1.aabbrect(), true))
+            if (!Geo::is_intersected(aabbrect(vpoints0), aabbrect(vpoints1), true))
             {
                 continue;
             }
 
-            for (size_t a = 1, count0 = polyline0.size(); a < count0; ++a)
+            for (size_t a = 1, count0 = vpoints0.size(); a < count0; ++a)
             {
-                for (size_t b = 1, count1 = polyline1.size(); b < count1; ++b)
+                for (size_t b = 1, count1 = vpoints1.size(); b < count1; ++b)
                 {
                     Geo::Point point;
-                    if (!Geo::is_intersected(polyline0[a - 1], polyline0[a], polyline1[b - 1], polyline1[b], point, false))
+                    if (!Geo::is_intersected(std::get<0>(vpoints0[a - 1]), std::get<0>(vpoints0[a]),
+                            std::get<0>(vpoints1[b - 1]), std::get<0>(vpoints1[b]), point, false))
                     {
                         continue;
                     }
 
-                    double step = 1e-3, lower0 = 0, upper0 = 1;
-                    double min_dis = DBL_MAX, t0 = 0;
+                    double step = 1e-3, lower0 = std::max(0.0, std::get<1>(vpoints0[a - 1]) - 8e-3),
+                        upper0 = std::min(1.0, std::get<1>(vpoints0[a]) + 8e-3);
+                    double min_dis = DBL_MAX, t0 = lower0;
                     while (min_dis > 1e-8 && step > 1e-15)
                     {
                         for (double x = lower0; x < upper0 + step; x += step)
@@ -2208,7 +2281,9 @@ int Geo::is_intersected(const CubicBezier &bezier0, const CubicBezier &bezier1, 
                         step = (upper0 - lower0) / 100;
                     }
 
-                    double lower1 = 0, upper1 = 1, t1 = 0;
+                    double lower1 = std::max(0.0, std::get<1>(vpoints1[b - 1]) - 8e-3),
+                           upper1 = std::min(1.0, std::get<1>(vpoints1[b]) + 8e-3);
+                    double t1 = lower1;
                     step = 1e-3, min_dis = DBL_MAX;
                     while (min_dis > 1e-8 && step > 1e-15)
                     {

@@ -348,7 +348,6 @@ void Geo::down_sampling(Geo::Polyline &points, const double distance)
     }
 }
 
-
 void Geo::down_sampling(Geo::Polygon &points, const double distance)
 {
     points.remove_repeated_points();
